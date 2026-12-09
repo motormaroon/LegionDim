@@ -1,0 +1,19 @@
+# Build output
+LegionDim.exe
+dist/
+.installer-validation/
+
+# Third-party tools (Inno Setup), installed separately
+.tools/
+
+# Generated on this PC: logs, device IDs, lighting profiles, check results
+*.log
+status.txt
+error.txt
+lighting-status.txt
+extra-dim-recovery.txt
+self-test.txt
+*-check.txt
+*-check.png
+LegionSpace-*.json
+lighting-profile-before.bin
