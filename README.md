@@ -78,6 +78,7 @@ If you've picked another level from the menu, the next Fn press moves to the nea
 | **Extra Dim** modes | See below. |
 | **Start with Windows** | Toggles autostart at sign-in. |
 | **Check for updates** | Looks for a newer version on GitHub. See below. |
+| **About LegionDim** | Shows the version, whether this copy is installed or portable, the license and a link to this repository. |
 | **Theme** | Dark (default) or Light menu. |
 | **Exit** | Quits LegionDim. Brightness stays where it is, and Fn keys go back to the firmware's steps. |
 
