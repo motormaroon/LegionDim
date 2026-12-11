@@ -46,7 +46,7 @@ try {
     if ((Test-Path $uninstallKey) -or (Test-Path -LiteralPath (Join-Path $install 'LegionDim.exe')) -or (Test-Path -LiteralPath $desktop) -or (Test-Path -LiteralPath (Join-Path $group 'LegionDim.lnk'))) { throw 'Uninstall left registered application files or shortcuts' }
     if ($null -ne (Get-Item $runKey).GetValue('LegionDim')) { throw 'Uninstall left its autostart entry' }
     Install-Test '/TASKS=autostart' 'reinstall.log'
-    $foreignCommand = '"D:\Apps\KBBackLight\LegionDim.exe"'
+    $foreignCommand = '"C:\Tools\LegionDim\LegionDim.exe"'
     Set-ItemProperty $runKey -Name LegionDim -Value $foreignCommand
     Uninstall-Test
     if ((Get-Item $runKey).GetValue('LegionDim') -ne $foreignCommand) { throw 'Uninstall removed a different installation startup entry' }
