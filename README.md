@@ -20,6 +20,19 @@ The icon is shown at 128, 64, 32, 24 and 16 px; Windows uses 16–32 px in the t
 
 ## Install
 
+There are two ways to get LegionDim. Both are the same app.
+
+| | Installer | Portable zip |
+|---|---|---|
+| File | `LegionDim-Setup-1.0.0.exe` | `LegionDim-1.0.0-portable.zip` |
+| Location | `%LOCALAPPDATA%\Programs\LegionDim` | Any folder you choose |
+| Settings | Windows registry | `LegionDim.ini` in the app's folder |
+| Start menu entry and uninstaller | Yes | No |
+
+Only one copy of LegionDim runs at a time, even if you have both, and even across Windows accounts signed in at once. Starting another copy while one is running does nothing.
+
+### Installer
+
 Run `LegionDim-Setup-1.0.0.exe`.
 
 - It installs for your Windows account only, to `%LOCALAPPDATA%\Programs\LegionDim`, with no admin prompt.
@@ -28,6 +41,17 @@ Run `LegionDim-Setup-1.0.0.exe`.
 - Uninstall from **Settings › Apps › Installed apps**. Log files are kept.
 
 The installer is unsigned, so Windows may say the publisher is unknown.
+
+### Portable zip
+
+1. Extract `LegionDim-1.0.0-portable.zip` anywhere you can write to, such as `D:\Apps`. It creates a `LegionDim` folder.
+2. Run `LegionDim.exe` from that folder.
+
+The folder's `LegionDim.ini` is what makes this copy portable. While that file is next to `LegionDim.exe`, the theme is saved there (`Theme=Dark` or `Theme=Light`) instead of the registry, and the log stays in the same folder.
+
+**Start with Windows** is the one exception: Windows only reads startup apps from the registry, so it adds an entry there pointing to this folder. Turn it off before you move or delete the folder.
+
+To remove the portable copy, exit it from its tray menu and delete the folder.
 
 ## Usage
 
@@ -92,7 +116,7 @@ If LegionDim is interrupted while Extra Dim is on, it restores normal lighting t
 | Setting | Stored in |
 |---|---|
 | Autostart | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, value `LegionDim`. If you move the EXE, turn **Start with Windows** off and on again. |
-| Theme | `HKCU\Software\LegionDim`, value `Theme` (0 = Dark, 1 = Light). |
+| Theme | Installed: `HKCU\Software\LegionDim`, value `Theme` (0 = Dark, 1 = Light).<br>Portable: `LegionDim.ini`, `Theme=Dark` or `Theme=Light`. |
 
 ## Limitations
 
@@ -127,6 +151,7 @@ Exit LegionDim first, then run the build scripts:
 ```powershell
 .\build.ps1             # Builds LegionDim.exe with the .NET Framework compiler that ships with Windows
 .\build-installer.ps1   # Builds the installer into dist\ (needs Inno Setup 6, or -Compiler <path to ISCC.exe>)
+.\build-portable.ps1    # Builds the portable zip into dist\
 ```
 
 Installer tests:

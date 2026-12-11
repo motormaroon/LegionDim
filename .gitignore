@@ -17,3 +17,6 @@ self-test.txt
 *-check.png
 LegionSpace-*.json
 lighting-profile-before.bin
+
+# A LegionDim.ini beside a development build would put it in portable mode
+LegionDim.ini

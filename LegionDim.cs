@@ -68,14 +68,27 @@ internal static class LegionDim
             }
             if (args.Length != 0 && args[0] == "--exit")
                 return RequestExit();
+            // One copy at a time, whichever copy it is (installed or portable): the session lock is the
+            // one setup and --exit watch; the machine-wide lock also stops a copy in another user's
+            // session, which would drive the same keyboard.
             using (var single = new Mutex(false, InstanceName))
             {
                 if (!single.WaitOne(0)) return 0;
                 try
                 {
-                    Application.EnableVisualStyles();
-                    Application.SetCompatibleTextRenderingDefault(false);
-                    Application.Run(new Tray(args.Length != 0 && args[0] == "--extra-dim", args.Length != 0 && args[0] == "--extra-dim-color", args.Length == 0 ? 0 : (args[0] == "--extra-dim-lower-spill" ? 2 : (args[0] == "--extra-dim-low-spill" ? 1 : 0))));
+                    Mutex machine = OpenMachineLock();
+                    if (machine == null) return 0;
+                    using (machine)
+                    {
+                        try
+                        {
+                            Log(Settings.Portable ? "Portable mode: settings in " + Settings.FileName : "Installed mode: settings in the registry");
+                            Application.EnableVisualStyles();
+                            Application.SetCompatibleTextRenderingDefault(false);
+                            Application.Run(new Tray(args.Length != 0 && args[0] == "--extra-dim", args.Length != 0 && args[0] == "--extra-dim-color", args.Length == 0 ? 0 : (args[0] == "--extra-dim-lower-spill" ? 2 : (args[0] == "--extra-dim-low-spill" ? 1 : 0))));
+                        }
+                        finally { machine.ReleaseMutex(); }
+                    }
                 }
                 finally { single.ReleaseMutex(); }
             }
@@ -92,6 +105,23 @@ internal static class LegionDim
 
     internal const string InstanceName = "Local\\LegionDim-048D-C197";
     internal const string ExitEventName = "Local\\LegionDim-048D-C197.Exit";
+    internal const string MachineInstanceName = "Global\\LegionDim-048D-C197";
+
+    // The machine-wide lock, held, or null when another copy holds it. A lock created in another
+    // user's session may refuse us access: that copy is running all the same.
+    private static Mutex OpenMachineLock()
+    {
+        Mutex machine;
+        try { machine = new Mutex(false, MachineInstanceName); }
+        catch (UnauthorizedAccessException) { return null; }
+        try
+        {
+            if (machine.WaitOne(0)) return machine;
+        }
+        catch (AbandonedMutexException) { return machine; } // its owner ended without releasing: ours now
+        machine.Dispose();
+        return null;
+    }
 
     // --exit: asks the running copy to exit exactly as its menu's Exit does (restoring extra dim and
     // handing the Fn shortcuts back to the firmware), then waits until it has gone.
@@ -194,6 +224,50 @@ internal static class AutoStart
     }
 }
 
+// Portable mode: when LegionDim.ini sits beside the EXE, settings are kept there instead of the
+// registry. The portable zip ships that file; the installer never does.
+internal static class Settings
+{
+    internal const string FileName = "LegionDim.ini";
+    private static readonly string FullPath = Path.Combine(LegionDim.Folder, FileName);
+    internal static readonly bool Portable = File.Exists(FullPath);
+
+    // The value of "name=value" in the file, or null. Lines starting with ; or # are comments.
+    internal static string Read(string name)
+    {
+        foreach (string raw in File.ReadAllLines(FullPath))
+        {
+            string line = raw.Trim();
+            if (line.Length == 0 || line[0] == ';' || line[0] == '#') continue;
+            int equals = line.IndexOf('=');
+            if (equals > 0 && string.Equals(line.Substring(0, equals).Trim(), name, StringComparison.OrdinalIgnoreCase))
+                return line.Substring(equals + 1).Trim();
+        }
+        return null;
+    }
+
+    // Sets "name=value", keeping the file's other lines and comments.
+    internal static void Write(string name, string value)
+    {
+        var lines = new List<string>(File.Exists(FullPath) ? File.ReadAllLines(FullPath) : new string[0]);
+        bool found = false;
+        for (int i = 0; i < lines.Count; i++)
+        {
+            string line = lines[i].Trim();
+            int equals = line.IndexOf('=');
+            if (line.Length == 0 || line[0] == ';' || line[0] == '#' || equals <= 0) continue;
+            if (!string.Equals(line.Substring(0, equals).Trim(), name, StringComparison.OrdinalIgnoreCase)) continue;
+            lines[i] = name + "=" + value;
+            found = true;
+        }
+        if (!found) lines.Add(name + "=" + value);
+        string temporary = FullPath + ".tmp";
+        File.WriteAllLines(temporary, lines);
+        File.Copy(temporary, FullPath, true);
+        File.Delete(temporary);
+    }
+}
+
 // The tray menu's colours. Dark (the default) is white on true black, Light black on true white:
 // no grey backgrounds. Text against its background is at least 7:1 (WCAG AAA) in every state,
 // including disabled items; lines are at least 6.9:1. Windows' high-contrast mode overrides both
@@ -234,10 +308,16 @@ internal static class MenuTheme
     private static readonly string[] Names = { "Dark", "Light" };
 
     // 0 Dark (the default, also when unset or unreadable), 1 Light.
+    // Portable copies keep it in LegionDim.ini as Theme=Dark or Theme=Light; installed ones in the registry.
     internal static int Load()
     {
         try
         {
+            if (Settings.Portable)
+            {
+                int index = Array.FindIndex(Names, n => string.Equals(n, Settings.Read(ValueName), StringComparison.OrdinalIgnoreCase));
+                return index >= 0 ? index : 0;
+            }
             using (var key = Registry.CurrentUser.OpenSubKey(SettingsKey))
             {
                 object value = key == null ? null : key.GetValue(ValueName);
@@ -250,6 +330,11 @@ internal static class MenuTheme
 
     internal static void Save(int theme)
     {
+        if (Settings.Portable)
+        {
+            Settings.Write(ValueName, Names[theme]);
+            return;
+        }
         using (var key = Registry.CurrentUser.CreateSubKey(SettingsKey))
         {
             if (key == null) throw new IOException("Cannot open LegionDim's settings");
