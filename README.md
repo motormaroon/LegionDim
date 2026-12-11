@@ -235,7 +235,7 @@ These write their results next to the EXE:
 .\LegionDim.exe --lamp-map        # Per-lamp key bindings -> lamp-map.csv
 ```
 
-The source is in `src\`, one file per part (`Tray.cs` for the tray app, `Spectrum.cs`, `LampArray.cs` and `Hid.cs` for the keyboard, `Updater.cs`, `Settings.cs` and the dialogs). `tools\` holds the integration checks used during development (`BrightnessCheck.cs`, `ExtraDimCheck.cs`, `ColorMapCheck.cs`), compiled together with `src\*.cs`, and their reference outputs. `make_icon.py` regenerates the icon artwork and needs Pillow.
+The source is in `src\`, one file per part (`Tray.cs` for the tray app, `Spectrum.cs`, `LampArray.cs` and `Hid.cs` for the keyboard, `Updater.cs`, `Settings.cs` and the dialogs). `tools\` holds the integration checks used during development (`BrightnessCheck.cs`, `ExtraDimCheck.cs`, `ColorMapCheck.cs`), compiled together with `src\*.cs`. They write their results next to their own EXE. `make_icon.py` regenerates the icon artwork and needs Pillow.
 
 ## License
 
