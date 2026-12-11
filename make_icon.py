@@ -10,7 +10,43 @@ ROOT = Path(__file__).resolve().parent
 SIZES = (16, 20, 24, 32, 40, 48, 64, 128, 256)
 
 
+def render_small(size):
+    """Tray-size artwork: lighter tile, larger keyboard and keys, sun without rays."""
+    edge = size * 4
+    scale = edge / 64
+
+    def box(coords):
+        return tuple(round(v * scale) for v in coords)
+
+    image = Image.new("RGBA", (edge, edge))
+    mask = Image.new("L", (edge, edge))
+    ImageDraw.Draw(mask).rectangle(box((1, 1, 63, 63)), fill=255)
+    backdrop = Image.new("RGBA", (edge, edge))
+    pixels = backdrop.load()
+    for y in range(edge):
+        for x in range(edge):
+            t = (x + y) / (2 * edge)
+            pixels[x, y] = (round(96 - 34 * t), round(80 - 30 * t), round(200 - 56 * t), 255)
+    image.paste(backdrop, (0, 0), mask)
+    draw = ImageDraw.Draw(image)
+    draw.rectangle(box((1.5, 1.5, 62.5, 62.5)), outline="#C9BFFF", width=max(1, round(1.2 * scale)))
+
+    amber = "#FFD36E"
+    sun = box((24, 5, 40, 21))
+    draw.ellipse(sun, fill="#7A4F86", outline=amber, width=max(1, round(2.4 * scale)))
+    draw.pieslice(sun, 90, 270, fill=amber)
+
+    draw.rounded_rectangle(box((5, 26, 59, 58)), radius=round(6 * scale), fill="#17495A", outline="#9CFFEA", width=max(1, round(3.2 * scale)))
+    for x, color in zip((11, 25.5, 40), ("#6FDBFF", "#D2B0FF", "#FF9CC6")):
+        draw.rounded_rectangle(box((x, 32, x + 13, 42)), radius=round(2 * scale), fill=color)
+    draw.rounded_rectangle(box((17, 46.5, 47, 52)), radius=round(2 * scale), fill="#FFE08A")
+    return image.resize((size, size), Image.Resampling.LANCZOS)
+
+
 def render(size):
+    # Tray icons use 16-32 px depending on display scaling; detail is lost there.
+    if size <= 32:
+        return render_small(size)
     scale = size * 4 / 64
     edge = size * 4
 
@@ -19,7 +55,7 @@ def render(size):
 
     image = Image.new("RGBA", (edge, edge))
     mask = Image.new("L", (edge, edge))
-    ImageDraw.Draw(mask).rounded_rectangle(box((2, 2, 62, 62)), radius=round(15 * scale), fill=255)
+    ImageDraw.Draw(mask).rectangle(box((2, 2, 62, 62)), fill=255)
     backdrop = Image.new("RGBA", (edge, edge))
     pixels = backdrop.load()
     for y in range(edge):
@@ -28,14 +64,13 @@ def render(size):
             pixels[x, y] = (round(41 - 27 * t), round(35 - 12 * t), round(83 - 40 * t), 255)
     image.paste(backdrop, (0, 0), mask)
     draw = ImageDraw.Draw(image)
-    draw.rounded_rectangle(box((2.5, 2.5, 61.5, 61.5)), radius=round(14.5 * scale), outline="#8474CD", width=max(1, round(.8 * scale)))
+    draw.rectangle(box((2.5, 2.5, 61.5, 61.5)), outline="#8474CD", width=max(1, round(.8 * scale)))
 
     # A restrained turquoise underglow, visible at Explorer sizes.
-    if size >= 32:
-        glow = Image.new("RGBA", (edge, edge))
-        ImageDraw.Draw(glow).rounded_rectangle(box((12, 31, 52, 51)), radius=round(5 * scale), outline=(45, 225, 207, 65), width=round(3 * scale))
-        image = Image.alpha_composite(image, glow.filter(ImageFilter.GaussianBlur(3 * scale)))
-        draw = ImageDraw.Draw(image)
+    glow = Image.new("RGBA", (edge, edge))
+    ImageDraw.Draw(glow).rounded_rectangle(box((12, 31, 52, 51)), radius=round(5 * scale), outline=(45, 225, 207, 65), width=round(3 * scale))
+    image = Image.alpha_composite(image, glow.filter(ImageFilter.GaussianBlur(3 * scale)))
+    draw = ImageDraw.Draw(image)
 
     # Half-lit sun: brightness control, with a dark right half for dimming.
     amber = "#FFC75C"
@@ -46,7 +81,7 @@ def render(size):
         angle = math.radians(degrees)
         points = [(32 + math.cos(angle) * r, 18 + math.sin(angle) * r) for r in (9.3, 11.5)]
         points = [tuple(round(v * scale) for v in point) for point in points]
-        width = max(1, round((2.2 if size <= 24 else 1.8) * scale))
+        width = max(1, round(1.8 * scale))
         draw.line(points, fill=amber, width=width)
         for px, py in points:
             radius = width / 2
@@ -54,15 +89,10 @@ def render(size):
 
     cyan = "#82F2DD"
     draw.rounded_rectangle(box((10, 29, 54, 52)), radius=round(5 * scale), fill="#102F3B", outline=cyan, width=max(1, round(2.3 * scale)))
-    if size <= 24:
-        for x, color in zip((17, 29, 41), ("#5ECFFF", "#C29AFF", "#FF8EBB")):
-            draw.rounded_rectangle(box((x, 35, x + 6, 41)), radius=max(1, round(1 * scale)), fill=color)
-        draw.rounded_rectangle(box((24, 45, 40, 47)), radius=max(1, round(1 * scale)), fill="#FFD478")
-    else:
-        for x, color in zip((16, 25, 34, 43), ("#5ECFFF", "#82F2DD", "#C29AFF", "#FF8EBB")):
-            draw.rounded_rectangle(box((x, 35, x + 5, 40)), radius=round(1.2 * scale), fill=color)
-        for x, end, color in ((16, 20, "#5ECFFF"), (24, 40, "#FFD478"), (44, 48, "#FF8EBB")):
-            draw.rounded_rectangle(box((x, 44, end, 47)), radius=round(1.1 * scale), fill=color)
+    for x, color in zip((16, 25, 34, 43), ("#5ECFFF", "#82F2DD", "#C29AFF", "#FF8EBB")):
+        draw.rounded_rectangle(box((x, 35, x + 5, 40)), radius=round(1.2 * scale), fill=color)
+    for x, end, color in ((16, 20, "#5ECFFF"), (24, 40, "#FFD478"), (44, 48, "#FF8EBB")):
+        draw.rounded_rectangle(box((x, 44, end, 47)), radius=round(1.1 * scale), fill=color)
     return image.resize((size, size), Image.Resampling.LANCZOS)
 
 

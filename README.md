@@ -2,7 +2,12 @@
 
 A small Windows tray app for the Spectrum keyboard backlight on the Lenovo Legion Pro 7 16IAX10H (83F5). It gives Fn+Up/Down more useful brightness steps and adds "Extra Dim" modes that go below the firmware's lowest setting.
 
-![Tray menu](tray-menu.png)
+| Dark theme | Light theme |
+|---|---|
+| ![LegionDim icon at app and tray sizes on a dark background](docs/icon-dark.png) | ![LegionDim icon at app and tray sizes on a light background](docs/icon-light.png) |
+| ![Tray menu with the Brightness submenu open, Dark theme](docs/menu-dark.png) | ![Tray menu with the Brightness submenu open, Light theme](docs/menu-light.png) |
+
+The icon is shown at 128, 64, 32, 24 and 16 px; Windows uses 16–32 px in the tray, depending on display scaling. Switch the menu between Dark and Light from its **Theme** submenu.
 
 ## Features
 
