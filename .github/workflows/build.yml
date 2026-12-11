@@ -1,0 +1,77 @@
+# Builds LegionDim on every push to main and every pull request, runs the self-test, and keeps the
+# installer, portable zip and SHA256SUMS.txt as downloadable artifacts for a week.
+# Pushing a tag v<version> (matching LegionDim.Version in LegionDim.cs) also publishes the GitHub
+# release that the app's "Check for updates" reads.
+# Hardware checks (--hardware-check, the Extra Dim checks) need the Legion keyboard and stay manual.
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: write # to create the release on tag pushes
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install Inno Setup if missing
+        shell: pwsh
+        run: |
+          if (Test-Path 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe') { 'Inno Setup already installed'; exit 0 }
+          choco install innosetup -y --no-progress
+          if ($LASTEXITCODE -ne 0) { throw "choco install innosetup failed: $LASTEXITCODE" }
+
+      - name: Build LegionDim.exe
+        shell: pwsh
+        run: ./build.ps1
+
+      - name: Self-test
+        shell: pwsh
+        run: |
+          # A Windows (GUI) program: wait for it explicitly to get its exit code.
+          $p = Start-Process -FilePath .\LegionDim.exe -ArgumentList '--self-test' -Wait -PassThru
+          if ($p.ExitCode -ne 0) {
+            Get-Content error.txt -ErrorAction SilentlyContinue
+            throw "Self-test failed with exit code $($p.ExitCode)"
+          }
+          Get-Content self-test.txt
+
+      - name: Check the tag matches LegionDim.Version
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $version = (Get-Item .\LegionDim.exe).VersionInfo.ProductVersion
+          if ("v$version" -ne $env:GITHUB_REF_NAME) {
+            throw "Tag $env:GITHUB_REF_NAME does not match LegionDim.Version $version in LegionDim.cs"
+          }
+
+      - name: Build installer, portable zip and checksums
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        shell: pwsh
+        run: ./build-release.ps1
+
+      - name: Build and publish the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./build-release.ps1 -Publish
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LegionDim-${{ github.sha }}
+          path: |
+            dist/LegionDim-Setup-*.exe
+            dist/LegionDim-*-portable.zip
+            dist/SHA256SUMS.txt
+          retention-days: 7
+          if-no-files-found: error

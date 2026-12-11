@@ -172,8 +172,21 @@ Installer tests:
 
 ### Releasing
 
-1. Set the new version in `LegionDim.Version` near the top of `LegionDim.cs`. The installer and zip names follow it.
-2. Run `.\build-release.ps1 -Publish`. It creates the GitHub release `v<version>` with the installer, the zip and `SHA256SUMS.txt`.
+1. Set the new version in `LegionDim.Version` near the top of `LegionDim.cs`. The installer and zip names follow it. Commit and push.
+2. Tag that commit and push the tag:
+
+   ```powershell
+   git tag v1.0.1
+   git push origin v1.0.1
+   ```
+
+   GitHub Actions builds everything on a clean Windows machine and creates the release `v<version>` with the installer, the zip and `SHA256SUMS.txt`. It refuses if the tag doesn't match `LegionDim.Version`.
+
+You can also publish from your own PC with `.\build-release.ps1 -Publish`.
+
+### Continuous integration
+
+[`.github/workflows/build.yml`](.github/workflows/build.yml) runs on every push to `main` and every pull request. It builds the EXE, runs `--self-test`, and builds the installer, zip and checksums. Each run's files are kept as a download on its Actions page for 7 days. Checks that need the Legion keyboard (`--hardware-check` and the Extra Dim checks) can't run there and stay manual.
 
 **Check for updates** reads the latest release without signing in, so it only works while this repository is public. Publish all three files: an installed copy won't install a release without a matching checksum.
 
