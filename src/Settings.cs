@@ -19,9 +19,11 @@ internal static class Settings
     internal static readonly bool Portable = File.Exists(FullPath);
 
     // The value of "name=value" in the file, or null. Lines starting with ; or # are comments.
-    internal static string Read(string name)
+    internal static string Read(string name) { return ReadFile(FullPath, name); }
+
+    internal static string ReadFile(string path, string name)
     {
-        foreach (string raw in File.ReadAllLines(FullPath))
+        foreach (string raw in File.ReadAllLines(path))
         {
             string line = raw.Trim();
             if (line.Length == 0 || line[0] == ';' || line[0] == '#') continue;
@@ -33,9 +35,11 @@ internal static class Settings
     }
 
     // Sets "name=value", keeping the file's other lines and comments.
-    internal static void Write(string name, string value)
+    internal static void Write(string name, string value) { WriteFile(FullPath, name, value); }
+
+    internal static void WriteFile(string path, string name, string value)
     {
-        var lines = new List<string>(File.Exists(FullPath) ? File.ReadAllLines(FullPath) : new string[0]);
+        var lines = new List<string>(File.Exists(path) ? File.ReadAllLines(path) : new string[0]);
         bool found = false;
         for (int i = 0; i < lines.Count; i++)
         {
@@ -47,9 +51,9 @@ internal static class Settings
             found = true;
         }
         if (!found) lines.Add(name + "=" + value);
-        string temporary = FullPath + ".tmp";
+        string temporary = path + ".tmp";
         File.WriteAllLines(temporary, lines);
-        File.Copy(temporary, FullPath, true);
+        File.Copy(temporary, path, true);
         File.Delete(temporary);
     }
 }

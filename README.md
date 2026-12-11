@@ -219,7 +219,7 @@ You can also publish from your own PC with `.\build-release.ps1 -Publish`.
 
 ### Continuous integration
 
-[`.github/workflows/build.yml`](.github/workflows/build.yml) runs on every push to `main` and every pull request. It builds the EXE, runs `--self-test`, and builds the installer, zip and checksums. Each run's files are kept as a download on its Actions page for 7 days. Checks that need the Legion keyboard (`--hardware-check` and the Extra Dim checks) can't run there and stay manual.
+[`.github/workflows/build.yml`](.github/workflows/build.yml) runs on every push to `main` and every pull request. It builds the EXE, runs `--self-test` (the Fn step mapping, schedule times, hotkey parsing, release-notes trimming and `LegionDim.ini` handling; see `src\SelfTest.cs`), and builds the installer, zip and checksums. Each run's files are kept as a download on its Actions page for 7 days. Checks that need the Legion keyboard (`--hardware-check` and the Extra Dim checks) can't run there and stay manual.
 
 **Check for updates** reads the latest release without signing in, so it only works while this repository is public. Publish all three files: an installed copy won't install a release without a matching checksum.
 
@@ -229,7 +229,7 @@ These write their results next to the EXE:
 
 ```powershell
 .\LegionDim.exe --status          # Device collections and current brightness -> status.txt
-.\LegionDim.exe --self-test       # Mapping checks, no hardware needed -> self-test.txt
+.\LegionDim.exe --self-test       # Logic checks, no hardware needed -> self-test.txt
 .\LegionDim.exe --hardware-check  # Writes the current level back and checks the echo (don't run while the tray app is running)
 .\LegionDim.exe --lighting-status # LampArray attributes -> lighting-status.txt
 .\LegionDim.exe --lamp-map        # Per-lamp key bindings -> lamp-map.csv

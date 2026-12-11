@@ -42,8 +42,7 @@ internal static class LegionDim
             }
             if (args.Length != 0 && args[0] == "--self-test")
             {
-                SelfTest();
-                File.WriteAllText(Path.Combine(Folder, "self-test.txt"), "PASS: custom steps, firmware jumps, host echoes and boundaries.\r\n");
+                File.WriteAllText(Path.Combine(Folder, "self-test.txt"), SelfTest.Run());
                 return 0;
             }
             if (args.Length != 0 && args[0] == "--lighting-status")
@@ -194,18 +193,5 @@ internal static class LegionDim
             return 9;
         }
         return reported;
-    }
-
-    private static void SelfTest()
-    {
-        int[,] examples = {
-            {0,2,3,1}, {1,2,3,6}, {1,2,4,6}, {6,2,9,9}, {9,2,9,9},
-            {9,3,6,6}, {6,3,3,1}, {1,3,0,0}, {0,3,0,0},
-            {1,2,1,1}, {6,2,6,6}, {9,2,9,9}, {6,2,0,0},
-            {3,3,0,1}, {4,2,7,6}, {6,2,99,6}
-        };
-        for (int i = 0; i < examples.GetLength(0); i++)
-            if (Map(examples[i,0], examples[i,1], examples[i,2]) != examples[i,3])
-                throw new Exception("Mapping self-test failed at " + i);
     }
 }
