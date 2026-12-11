@@ -1,0 +1,23 @@
+# Changelog
+
+## 1.1.0
+
+- **Settings window** (tray menu > Settings…) for the new options below.
+- **Remembers your lighting:** the last brightness or Extra Dim mode comes back when LegionDim starts. Can be turned off in Settings.
+- **Survives sleep:** after the laptop wakes, or the keyboard reconnects, LegionDim puts your level or Extra Dim mode back.
+- **Brightness flyout:** left-click the tray icon for a slider (the mouse wheel moves it) and an Extra Dim button.
+- **On-screen indicator** when the level changes from the Fn keys, the hotkey or the schedule. No sound and nothing left in the notification centre.
+- **Hotkey** to turn Extra Dim on and off, Ctrl+Alt+D by default.
+- **Evening schedule:** switch to an Extra Dim mode between two times each day.
+- **Idle off:** turn the backlight off after some minutes without input, and back on at the next key or mouse movement.
+- **System theme:** the menu can follow Windows' light or dark mode, and does so by default.
+- The tray icon's tooltip shows the current level.
+- **Check for updates** shows what's new in the release.
+
+## 1.0.1
+
+- About LegionDim window with the version, install type, license and a link to GitHub.
+
+## 1.0.0
+
+- First release: custom Fn steps (Off, 20%, 70%, 100%), tray brightness menu, four Extra Dim modes, installer and portable zip, manual update check.

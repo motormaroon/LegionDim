@@ -8,18 +8,25 @@ A small Windows tray app for the Spectrum keyboard backlight on the Lenovo Legio
 |---|---|
 | ![LegionDim icon at app and tray sizes on a dark background](docs/icon-dark.png) | ![LegionDim icon at app and tray sizes on a light background](docs/icon-light.png) |
 | ![Tray menu with the Brightness submenu open, Dark theme](docs/menu-dark.png) | ![Tray menu with the Brightness submenu open, Light theme](docs/menu-light.png) |
+| ![Brightness flyout with a slider and an Extra Dim button, Dark theme](docs/flyout-dark.png) | ![Brightness flyout, Light theme](docs/flyout-light.png) |
+| ![On-screen indicator showing 70%, Dark theme](docs/indicator-dark.png) | ![On-screen indicator, Light theme](docs/indicator-light.png) |
 
-The icon is shown at 128, 64, 32, 24 and 16 px; Windows uses 16–32 px in the tray, depending on display scaling. Switch the menu between Dark and Light from its **Theme** submenu.
+From top to bottom: the icon at 128, 64, 32, 24 and 16 px (Windows uses 16–32 px in the tray, depending on display scaling), the tray menu, the flyout that a left-click opens, and the on-screen indicator. The menu follows Windows' light or dark mode unless you pick one in its **Theme** submenu.
 
 ## Features
 
 - **Better Fn steps:** Fn+Up/Down cycle through `Off ↔ 20% ↔ 70% ↔ 100%`.
-- **Brightness menu:** Off, or 20% to 100% in 10% steps, from the tray icon.
+- **Brightness menu and flyout:** Off, or 20% to 100% in 10% steps. Right-click the tray icon for the menu, or left-click it for a slider that the mouse wheel moves.
 - **Extra Dim modes:** dim white, or dim white with colored highlight keys.
+- **Remembers your lighting:** the last level or Extra Dim mode comes back when LegionDim starts, and after the laptop wakes from sleep.
+- **Hotkey:** Ctrl+Alt+D turns Extra Dim on and off (you can change it).
+- **Evening schedule:** optionally switch to an Extra Dim mode between two times each day.
+- **Idle off:** optionally turn the backlight off after some minutes without input, and back on at the next key or mouse movement.
+- **On-screen indicator** when the level changes from the Fn keys, hotkey or schedule. It makes no sound and leaves nothing in the notification centre.
 - **Start with Windows:** optional; no admin rights needed.
-- **Dark or light menu:** follows Windows high-contrast mode when it's on.
+- **Dark, light or system menu:** follows Windows' light/dark mode by default, and high-contrast mode when it's on.
 - **Update check on request:** **Check for updates** in the tray menu. An installed copy can download and install the new version for you.
-- **Lightweight:** no service, driver or keyboard hook, and no network access unless you choose **Check for updates**. It doesn't need Legion Space or Legion Toolkit.
+- **Lightweight:** no service, driver or keyboard hook, and no network access unless you choose **Check for updates**. The hotkey uses Windows' `RegisterHotKey`, which claims that one combination and sees no other keys. It doesn't need Legion Space or Legion Toolkit.
 
 ## Install
 
@@ -27,7 +34,7 @@ There are two ways to get LegionDim. Both are the same app.
 
 | | Installer | Portable zip |
 |---|---|---|
-| File | `LegionDim-Setup-1.0.0.exe` | `LegionDim-1.0.0-portable.zip` |
+| File | `LegionDim-Setup-<version>.exe` | `LegionDim-<version>-portable.zip` |
 | Location | `%LOCALAPPDATA%\Programs\LegionDim` | Any folder you choose |
 | Settings | Windows registry | `LegionDim.ini` in the app's folder |
 | Start menu entry and uninstaller | Yes | No |
@@ -36,21 +43,21 @@ Only one copy of LegionDim runs at a time, even if you have both, and even acros
 
 ### Installer
 
-Run `LegionDim-Setup-1.0.0.exe`.
+Run `LegionDim-Setup-<version>.exe` from the [latest release](https://github.com/motormaroon/LegionDim/releases/latest).
 
 - It installs for your Windows account only, to `%LOCALAPPDATA%\Programs\LegionDim`, with no admin prompt.
 - It adds Start menu entries and an optional desktop shortcut. You can choose to start LegionDim when you sign in.
-- If LegionDim is already running, setup closes it first. If an Extra Dim mode was on, select it again afterwards.
+- If LegionDim is already running, setup closes it first and starts the new version afterwards, which brings your lighting back.
 - Uninstall from **Settings › Apps › Installed apps**. Log files are kept.
 
 The installer is unsigned, so Windows may say the publisher is unknown.
 
 ### Portable zip
 
-1. Extract `LegionDim-1.0.0-portable.zip` anywhere you can write to, such as `D:\Apps`. It creates a `LegionDim` folder.
+1. Extract `LegionDim-<version>-portable.zip` from the [latest release](https://github.com/motormaroon/LegionDim/releases/latest) anywhere you can write to, such as `D:\Apps`. It creates a `LegionDim` folder.
 2. Run `LegionDim.exe` from that folder.
 
-The folder's `LegionDim.ini` is what makes this copy portable. While that file is next to `LegionDim.exe`, the theme is saved there (`Theme=Dark` or `Theme=Light`) instead of the registry, and the log stays in the same folder.
+The folder's `LegionDim.ini` is what makes this copy portable. While that file is next to `LegionDim.exe`, all settings are saved there instead of the registry, and the log stays in the same folder.
 
 **Start with Windows** is the one exception: Windows only reads startup apps from the registry, so it adds an entry there pointing to this folder. Turn it off before you move or delete the folder.
 
@@ -70,6 +77,12 @@ Off <-> 20% <-> 70% <-> 100%
 
 If you've picked another level from the menu, the next Fn press moves to the nearest step in that direction.
 
+### Flyout
+
+Left-click the tray icon for a small window with a brightness slider. Drag it, use the arrow keys, or scroll the mouse wheel over it. Its button turns Extra Dim on (the variant you used last) or off. Click anywhere else, or press Esc, to close it.
+
+(Windows doesn't send mouse-wheel events to tray icons themselves, so scrolling works in the flyout rather than directly on the icon.)
+
 ### Tray menu
 
 | Item | What it does |
@@ -77,9 +90,10 @@ If you've picked another level from the menu, the next Fn press moves to the nea
 | **Brightness** | Sets Off or 20–100%. Greyed out while the keyboard is disconnected. |
 | **Extra Dim** modes | See below. |
 | **Start with Windows** | Toggles autostart at sign-in. |
+| **Settings…** | Opens the Settings window. See below. |
 | **Check for updates** | Looks for a newer version on GitHub. See below. |
 | **About LegionDim** | Shows the version, whether this copy is installed or portable, the license and a link to this repository. |
-| **Theme** | Dark (default) or Light menu. |
+| **Theme** | Dark, Light, or System (the default), which follows Windows' light/dark mode. |
 | **Exit** | Quits LegionDim. Brightness stays where it is, and Fn keys go back to the firmware's steps. |
 
 ### Extra Dim modes
@@ -102,14 +116,29 @@ To leave Extra Dim, do one of these:
 - Press Fn+Space to return to the keyboard's own effects.
 - Exit LegionDim, which restores the previous lighting.
 
-If LegionDim is interrupted while Extra Dim is on, it restores normal lighting the next time it starts. Extra Dim is never turned on automatically at sign-in.
+If LegionDim is interrupted while Extra Dim is on, it restores normal lighting the next time it starts. Extra Dim only comes back on by itself if you had chosen it last and **Restore … when LegionDim starts** is on, or the evening schedule is on.
+
+### Settings window
+
+![LegionDim settings window](docs/settings.png)
+
+| Option | What it does |
+|---|---|
+| **Restore the last brightness or Extra Dim mode** | On by default. At startup, LegionDim puts back the level or Extra Dim mode you chose last. Levels set by the schedule or idle off aren't remembered as your choice. |
+| **Show the level on screen** | On by default. Shows the indicator for about 1.5 s when the Fn keys, the hotkey or the schedule change the level. Changes from the menu or flyout don't show it. |
+| **Hotkey** | On by default, Ctrl+Alt+D. Click the box and press a new combination; it needs Ctrl or Alt. If another program already uses it, LegionDim tells you and leaves it unregistered. |
+| **Every day, switch to** | Off by default. Switches to the chosen Extra Dim mode at the start time, and back to your previous level at the end time, unless you changed it yourself in between. If LegionDim starts inside the time window, it switches straight away. |
+| **Turn the backlight off after N minutes** | Off by default. Uses Windows' last-input time, so it counts any keyboard or mouse input. The next input restores the level or Extra Dim mode from before. |
+
+After the laptop wakes from sleep, LegionDim waits a few seconds and puts back the level or Extra Dim mode that was on. It does the same if the keyboard disconnects and reconnects.
 
 ### Updates
 
 LegionDim never checks for updates on its own. Choose **Check for updates** from the tray menu, and it asks GitHub for the latest release of this repository. Nothing else is sent, apart from the app's name in the request.
 
 - **If you're up to date,** it says so.
-- **Installed copy:** it asks before downloading. It then downloads the new installer, checks it against the release's `SHA256SUMS.txt` and runs setup. Setup closes LegionDim and starts the new version. If an Extra Dim mode was on, select it again afterwards.
+- **New version available:** it shows what's new, taken from the release notes.
+- **Installed copy:** it asks before downloading. It then downloads the new installer, checks it against the release's `SHA256SUMS.txt` and runs setup. Setup closes LegionDim and starts the new version, which restores your lighting.
 - **Portable copy:** it offers to open the release page, where you can download the new zip. Exit LegionDim, then copy the new `LegionDim.exe` over the old one. Keep your own `LegionDim.ini`: the one in the zip has default settings.
 
 ### Command line
@@ -129,7 +158,8 @@ LegionDim never checks for updates on its own. Choose **Check for updates** from
 | Setting | Stored in |
 |---|---|
 | Autostart | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, value `LegionDim`. If you move the EXE, turn **Start with Windows** off and on again. |
-| Theme | Installed: `HKCU\Software\LegionDim`, value `Theme` (0 = Dark, 1 = Light).<br>Portable: `LegionDim.ini`, `Theme=Dark` or `Theme=Light`. |
+| Theme | Installed: `HKCU\Software\LegionDim`, value `Theme` (0 = Dark, 1 = Light, 2 = System).<br>Portable: `LegionDim.ini`, `Theme=Dark`, `Light` or `System`. |
+| Everything else | Installed: text values under `HKCU\Software\LegionDim`.<br>Portable: lines in `LegionDim.ini`. The names are `RestoreAtStartup`, `ShowIndicator`, `HotkeyEnabled`, `Hotkey`, `ScheduleEnabled`, `ScheduleStart`, `ScheduleEnd`, `ScheduleMode`, `IdleEnabled`, `IdleMinutes`, plus `LastLevel`, `LastMode` and `LastExtraDim`, which LegionDim keeps up to date itself. |
 
 ## Limitations
 
@@ -138,7 +168,7 @@ LegionDim never checks for updates on its own. Choose **Check for updates** from
 - **Chassis lights:** the keyboard's global brightness also controls the chassis lights; they can't be set separately.
 - **Key glow:** each key has a single lamp, so the glow around a keycap can't be dimmed without dimming its legend.
 - **Percentages** are Lenovo's labels, not measured brightness.
-- **Sleep and resume** haven't been tested.
+- **Sleep and resume:** re-applying the lighting after a real sleep is tested by simulating the resume event; how the firmware behaves across every kind of sleep (modern standby, hibernate) hasn't been checked on hardware.
 
 ## How it works
 
@@ -175,7 +205,7 @@ Installer tests:
 
 ### Releasing
 
-1. Set the new version in `LegionDim.Version` near the top of `LegionDim.cs`. The installer and zip names follow it. Commit and push.
+1. Set the new version in `LegionDim.Version` near the top of `src\Program.cs`. The installer and zip names follow it. Add a `## <version>` section to [CHANGELOG.md](CHANGELOG.md): it becomes the release notes, and **Check for updates** shows it. Commit and push.
 2. Tag that commit and push the tag:
 
    ```powershell
@@ -205,7 +235,7 @@ These write their results next to the EXE:
 .\LegionDim.exe --lamp-map        # Per-lamp key bindings -> lamp-map.csv
 ```
 
-`BrightnessCheck.cs`, `ExtraDimCheck.cs` and `ColorMapCheck.cs` are the integration checks used during development. `make_icon.py` regenerates the icon artwork and needs Pillow.
+The source is in `src\`, one file per part (`Tray.cs` for the tray app, `Spectrum.cs`, `LampArray.cs` and `Hid.cs` for the keyboard, `Updater.cs`, `Settings.cs` and the dialogs). `tools\` holds the integration checks used during development (`BrightnessCheck.cs`, `ExtraDimCheck.cs`, `ColorMapCheck.cs`), compiled together with `src\*.cs`, and their reference outputs. `make_icon.py` regenerates the icon artwork and needs Pillow.
 
 ## License
 

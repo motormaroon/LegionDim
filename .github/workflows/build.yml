@@ -1,6 +1,6 @@
 # Builds LegionDim on every push to main and every pull request, runs the self-test, and keeps the
 # installer, portable zip and SHA256SUMS.txt as downloadable artifacts for a week.
-# Pushing a tag v<version> (matching LegionDim.Version in LegionDim.cs) also publishes the GitHub
+# Pushing a tag v<version> (matching LegionDim.Version in src/Program.cs) also publishes the GitHub
 # release that the app's "Check for updates" reads.
 # Hardware checks (--hardware-check, the Extra Dim checks) need the Legion keyboard and stay manual.
 name: Build
@@ -51,7 +51,7 @@ jobs:
         run: |
           $version = (Get-Item .\LegionDim.exe).VersionInfo.ProductVersion
           if ("v$version" -ne $env:GITHUB_REF_NAME) {
-            throw "Tag $env:GITHUB_REF_NAME does not match LegionDim.Version $version in LegionDim.cs"
+            throw "Tag $env:GITHUB_REF_NAME does not match LegionDim.Version $version in src/Program.cs"
           }
 
       - name: Build installer, portable zip and checksums

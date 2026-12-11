@@ -17,8 +17,9 @@ Copy-Item -LiteralPath $exe, (Join-Path $PSScriptRoot 'README.md'), (Join-Path $
 Set-Content -LiteralPath (Join-Path $folder 'LegionDim.ini') -Encoding ASCII -Value @(
     '; LegionDim portable settings.'
     '; While this file sits next to LegionDim.exe, settings are kept here instead of the Windows registry.'
-    '; Theme: Dark or Light.'
-    'Theme=Dark'
+    '; Theme: Dark, Light or System (follows Windows).'
+    'Theme=System'
+    '; The rest are set from the tray menu''s Settings window and added here when you save.'
 )
 
 if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }

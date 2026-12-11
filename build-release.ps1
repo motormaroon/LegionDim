@@ -1,7 +1,8 @@
 # Builds everything a GitHub release needs, in dist\:
 #   LegionDim-Setup-<version>.exe, LegionDim-<version>-portable.zip and SHA256SUMS.txt
-# The version is LegionDim.Version in LegionDim.cs. With -Publish it also creates the GitHub
-# release v<version> with those three files (needs the GitHub CLI, gh, signed in).
+# The version is LegionDim.Version in src\Program.cs. With -Publish it also creates the GitHub
+# release v<version> with those three files (needs the GitHub CLI, gh, signed in). Its notes are
+# that version's section of CHANGELOG.md, or GitHub's generated notes if there is none.
 # The app's "Check for updates" reads the latest release and checks the installer against
 # SHA256SUMS.txt, so publish all three files together.
 param([switch]$Publish, [string]$Compiler)
@@ -23,6 +24,26 @@ $files += 'dist\SHA256SUMS.txt'
 Get-Item -LiteralPath $files | Select-Object Name, Length
 
 if ($Publish) {
-    gh release create "v$version" @files --title "LegionDim $version" --generate-notes
+    # The "## <version>" section of CHANGELOG.md, up to the next "## " heading.
+    $notes = $null
+    if (Test-Path -LiteralPath CHANGELOG.md) {
+        $section = $false
+        $notes = foreach ($line in Get-Content -LiteralPath CHANGELOG.md -Encoding UTF8) {
+            if ($line -match '^## ') {
+                if ($section) { break }
+                $section = $line -match "^## \[?$([regex]::Escape($version))\]?(\s|$)"
+                continue
+            }
+            if ($section) { $line }
+        }
+        $notes = ($notes -join "`n").Trim()
+    }
+    if ($notes) {
+        $notesFile = Join-Path dist "notes-$version.md"
+        Set-Content -LiteralPath $notesFile -Encoding UTF8 -Value $notes
+        gh release create "v$version" @files --title "LegionDim $version" --notes-file $notesFile
+    } else {
+        gh release create "v$version" @files --title "LegionDim $version" --generate-notes
+    }
     if ($LASTEXITCODE -ne 0) { throw "gh release create failed: $LASTEXITCODE" }
 }

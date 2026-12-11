@@ -1,4 +1,4 @@
-; The version comes from the built EXE (LegionDim.Version in LegionDim.cs).
+; The version comes from the built EXE (LegionDim.Version in src\Program.cs).
 #define AppVersion GetStringFileInfo(SourcePath + "..\LegionDim.exe", "ProductVersion")
 #if AppVersion == ""
   #error Build LegionDim.exe first with build.ps1.
