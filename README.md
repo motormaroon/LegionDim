@@ -1,5 +1,7 @@
 # LegionDim
 
+[![Build](https://github.com/motormaroon/LegionDim/actions/workflows/build.yml/badge.svg)](https://github.com/motormaroon/LegionDim/actions/workflows/build.yml)
+
 A small Windows tray app for the Spectrum keyboard backlight on the Lenovo Legion Pro 7 16IAX10H (83F5). It gives Fn+Up/Down more useful brightness steps and adds "Extra Dim" modes that go below the firmware's lowest setting.
 
 | Dark theme | Light theme |
