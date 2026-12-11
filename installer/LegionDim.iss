@@ -1,4 +1,8 @@
-#define AppVersion "1.0.0"
+; The version comes from the built EXE (LegionDim.Version in LegionDim.cs).
+#define AppVersion GetStringFileInfo(SourcePath + "..\LegionDim.exe", "ProductVersion")
+#if AppVersion == ""
+  #error Build LegionDim.exe first with build.ps1.
+#endif
 #ifdef InstallerTest
   #define ProductId "LegionDim-Installer-Validation"
   #define ProductName "LegionDim Installer Validation"
@@ -15,7 +19,7 @@
   #define ProductId "LegionDim-4B0CBC97-3013-41DA-8D67-18FD2EC5EC24"
   #define ProductName "LegionDim"
   #define AppLock "Local\LegionDim-048D-C197"
-  #define OutputName "LegionDim-Setup-1.0.0"
+  #define OutputName "LegionDim-Setup-" + AppVersion
 #endif
 
 [Setup]

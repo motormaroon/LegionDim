@@ -16,7 +16,8 @@ The icon is shown at 128, 64, 32, 24 and 16 px; Windows uses 16–32 px in the t
 - **Extra Dim modes:** dim white, or dim white with colored highlight keys.
 - **Start with Windows:** optional; no admin rights needed.
 - **Dark or light menu:** follows Windows high-contrast mode when it's on.
-- **Lightweight:** no service, driver, keyboard hook or network access. It doesn't need Legion Space or Legion Toolkit.
+- **Update check on request:** **Check for updates** in the tray menu. An installed copy can download and install the new version for you.
+- **Lightweight:** no service, driver or keyboard hook, and no network access unless you choose **Check for updates**. It doesn't need Legion Space or Legion Toolkit.
 
 ## Install
 
@@ -74,6 +75,7 @@ If you've picked another level from the menu, the next Fn press moves to the nea
 | **Brightness** | Sets Off or 20–100%. Greyed out while the keyboard is disconnected. |
 | **Extra Dim** modes | See below. |
 | **Start with Windows** | Toggles autostart at sign-in. |
+| **Check for updates** | Looks for a newer version on GitHub. See below. |
 | **Theme** | Dark (default) or Light menu. |
 | **Exit** | Quits LegionDim. Brightness stays where it is, and Fn keys go back to the firmware's steps. |
 
@@ -98,6 +100,14 @@ To leave Extra Dim, do one of these:
 - Exit LegionDim, which restores the previous lighting.
 
 If LegionDim is interrupted while Extra Dim is on, it restores normal lighting the next time it starts. Extra Dim is never turned on automatically at sign-in.
+
+### Updates
+
+LegionDim never checks for updates on its own. Choose **Check for updates** from the tray menu, and it asks GitHub for the latest release of this repository. Nothing else is sent, apart from the app's name in the request.
+
+- **If you're up to date,** it says so.
+- **Installed copy:** it asks before downloading. It then downloads the new installer, checks it against the release's `SHA256SUMS.txt` and runs setup. Setup closes LegionDim and starts the new version. If an Extra Dim mode was on, select it again afterwards.
+- **Portable copy:** it offers to open the release page, where you can download the new zip. Exit LegionDim, then copy the new `LegionDim.exe` over the old one. Keep your own `LegionDim.ini`: the one in the zip has default settings.
 
 ### Command line
 
@@ -152,12 +162,20 @@ Exit LegionDim first, then run the build scripts:
 .\build.ps1             # Builds LegionDim.exe with the .NET Framework compiler that ships with Windows
 .\build-installer.ps1   # Builds the installer into dist\ (needs Inno Setup 6, or -Compiler <path to ISCC.exe>)
 .\build-portable.ps1    # Builds the portable zip into dist\
+.\build-release.ps1     # Builds the EXE, installer, zip and SHA256SUMS.txt; -Publish also creates the GitHub release
 ```
 
 Installer tests:
 
 - `installer\test-installer.ps1` checks install, upgrade, startup choices and removal in a test folder.
 - `installer\test-installer-close.ps1` checks upgrading and uninstalling over a running copy. It closes and restarts your running LegionDim.
+
+### Releasing
+
+1. Set the new version in `LegionDim.Version` near the top of `LegionDim.cs`. The installer and zip names follow it.
+2. Run `.\build-release.ps1 -Publish`. It creates the GitHub release `v<version>` with the installer, the zip and `SHA256SUMS.txt`.
+
+**Check for updates** reads the latest release without signing in, so it only works while this repository is public. Publish all three files: an installed copy won't install a release without a matching checksum.
 
 ### Diagnostics
 

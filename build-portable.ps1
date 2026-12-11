@@ -3,9 +3,8 @@
 $ErrorActionPreference = 'Stop'
 $exe = Join-Path $PSScriptRoot 'LegionDim.exe'
 if (!(Test-Path -LiteralPath $exe)) { throw 'Build LegionDim.exe first with build.ps1.' }
-$iss = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'installer\LegionDim.iss') -Raw
-if ($iss -notmatch '#define AppVersion "([^"]+)"') { throw 'AppVersion not found in installer\LegionDim.iss' }
-$version = $Matches[1]
+$version = (Get-Item -LiteralPath $exe).VersionInfo.ProductVersion
+if (!$version) { throw 'LegionDim.exe has no product version.' }
 
 $dist = Join-Path $PSScriptRoot 'dist'
 $stage = Join-Path $dist 'portable-stage'

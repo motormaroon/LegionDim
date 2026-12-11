@@ -10,10 +10,19 @@ using System.Windows.Forms;
 using Microsoft.Win32;
 using Microsoft.Win32.SafeHandles;
 
+// LegionDim.Version is the one place the version is set: the installer and the portable zip read
+// it back from the built EXE's product version.
+[assembly: System.Reflection.AssemblyTitle("LegionDim")]
+[assembly: System.Reflection.AssemblyProduct("LegionDim")]
+[assembly: System.Reflection.AssemblyVersion(LegionDim.Version + ".0")]
+[assembly: System.Reflection.AssemblyFileVersion(LegionDim.Version + ".0")]
+[assembly: System.Reflection.AssemblyInformationalVersion(LegionDim.Version)]
+
 // Narrowly scoped to the Spectrum controller found on this Legion Pro 7.
 // No keyboard hooks, EC writes, drivers, network calls, or Lenovo SDK required.
 internal static class LegionDim
 {
+    internal const string Version = "1.0.0";
     internal static readonly string Folder = AppDomain.CurrentDomain.BaseDirectory;
     private static readonly object LogLock = new object();
 
@@ -220,6 +229,125 @@ internal static class AutoStart
             if (key == null) throw new IOException("Cannot open your Windows startup settings");
             if (enabled) key.SetValue(ValueName, Command, RegistryValueKind.String);
             else key.DeleteValue(ValueName, false);
+        }
+    }
+}
+
+// Check for updates: the only network access LegionDim makes, and only when chosen from the menu.
+// Reads the latest GitHub release; an installed copy can download its installer, check it against
+// the release's SHA256SUMS.txt, and run it (setup then closes this copy and starts the new one).
+internal static class Updater
+{
+    internal const string Repository = "motormaroon/LegionDim";
+    // Not const so tests can point it at local files.
+    internal static string LatestUrl = "https://api.github.com/repos/" + Repository + "/releases/latest";
+    private const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\LegionDim-4B0CBC97-3013-41DA-8D67-18FD2EC5EC24_is1";
+    internal const string SumsName = "SHA256SUMS.txt";
+
+    internal sealed class Release
+    {
+        internal Version Version;
+        internal string Tag, Page, SetupName, SetupUrl, SumsUrl;
+    }
+
+    internal static Version Current { get { return new Version(LegionDim.Version); } }
+
+    // True when this EXE is the one setup installed (not a portable or development copy).
+    internal static bool IsInstalledCopy
+    {
+        get
+        {
+            if (Settings.Portable) return false;
+            try
+            {
+                using (var key = Registry.CurrentUser.OpenSubKey(UninstallKey))
+                {
+                    string location = key == null ? null : key.GetValue("InstallLocation") as string;
+                    if (string.IsNullOrEmpty(location)) return false;
+                    return string.Equals(Path.GetFullPath(location).TrimEnd('\\'), Path.GetFullPath(LegionDim.Folder).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
+                }
+            }
+            catch { return false; }
+        }
+    }
+
+    private static System.Net.WebClient Client()
+    {
+        System.Net.ServicePointManager.SecurityProtocol |= System.Net.SecurityProtocolType.Tls12;
+        var client = new System.Net.WebClient();
+        client.Headers[System.Net.HttpRequestHeader.UserAgent] = "LegionDim-update-check";
+        return client;
+    }
+
+    internal static Release Latest()
+    {
+        string json;
+        try
+        {
+            using (var client = Client())
+            {
+                client.Headers[System.Net.HttpRequestHeader.Accept] = "application/vnd.github+json";
+                json = client.DownloadString(LatestUrl);
+            }
+        }
+        catch (System.Net.WebException e)
+        {
+            var response = e.Response as System.Net.HttpWebResponse;
+            if (response != null && response.StatusCode == System.Net.HttpStatusCode.NotFound)
+                throw new IOException("No published release was found on GitHub.");
+            throw new IOException("GitHub could not be reached: " + e.Message);
+        }
+        var data = (Dictionary<string, object>)new System.Web.Script.Serialization.JavaScriptSerializer().DeserializeObject(json);
+        var release = new Release { Tag = data["tag_name"] as string, Page = data["html_url"] as string };
+        Version parsed;
+        if (release.Tag == null || !Version.TryParse(release.Tag.TrimStart('v', 'V'), out parsed))
+            throw new IOException("The latest release has an unexpected tag: " + release.Tag);
+        release.Version = parsed;
+        foreach (object entry in (object[])data["assets"])
+        {
+            var asset = (Dictionary<string, object>)entry;
+            string name = asset["name"] as string, url = asset["browser_download_url"] as string;
+            if (name == null || url == null) continue;
+            if (string.Equals(name, SumsName, StringComparison.OrdinalIgnoreCase)) release.SumsUrl = url;
+            else if (name.StartsWith("LegionDim-Setup-", StringComparison.OrdinalIgnoreCase) && name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+            {
+                release.SetupName = name;
+                release.SetupUrl = url;
+            }
+        }
+        return release;
+    }
+
+    // Downloads the release's installer to %TEMP%\LegionDim-update and returns its path, once its
+    // SHA-256 matches the release's SHA256SUMS.txt.
+    internal static string DownloadSetup(Release release)
+    {
+        if (release.SetupUrl == null || release.SumsUrl == null)
+            throw new IOException("The release has no installer or no " + SumsName + ".");
+        string expected = null;
+        using (var client = Client())
+        {
+            foreach (string line in client.DownloadString(release.SumsUrl).Split('\n'))
+            {
+                string[] parts = line.Trim().Split(new[] { ' ', '\t' }, 2, StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length == 2 && string.Equals(parts[1].Trim().TrimStart('*'), release.SetupName, StringComparison.OrdinalIgnoreCase))
+                    expected = parts[0].ToLowerInvariant();
+            }
+            if (expected == null) throw new IOException(SumsName + " has no entry for " + release.SetupName + ".");
+            string folder = Path.Combine(Path.GetTempPath(), "LegionDim-update");
+            Directory.CreateDirectory(folder);
+            string path = Path.Combine(folder, Path.GetFileName(release.SetupName));
+            client.DownloadFile(release.SetupUrl, path);
+            string actual;
+            using (var sha = System.Security.Cryptography.SHA256.Create())
+            using (var file = File.OpenRead(path))
+                actual = BitConverter.ToString(sha.ComputeHash(file)).Replace("-", "").ToLowerInvariant();
+            if (actual != expected)
+            {
+                File.Delete(path);
+                throw new IOException("The downloaded installer failed its checksum check and was deleted.");
+            }
+            return path;
         }
     }
 }
@@ -460,6 +588,7 @@ internal sealed class Tray : ApplicationContext
     private readonly NotifyIcon icon;
     private readonly Icon applicationIcon;
     private readonly ToolStripMenuItem autoStartItem;
+    private readonly ToolStripMenuItem updateItem;
     private readonly ContextMenuStrip menu = new ContextMenuStrip();
     // "LegionDim.exe --exit" signals this; Windows waits on it for us and the UI thread exits.
     private readonly EventWaitHandle exitRequest = new EventWaitHandle(false, EventResetMode.AutoReset, LegionDim.ExitEventName);
@@ -558,6 +687,10 @@ internal sealed class Tray : ApplicationContext
         menu.Opening += delegate { RefreshAutoStart(); RefreshBrightness(); };
         RefreshAutoStart();
         RefreshBrightness();
+        updateItem = new ToolStripMenuItem("Check for updates");
+        updateItem.ToolTipText = "Version " + LegionDim.Version + ". Looks for a newer release on GitHub.";
+        updateItem.Click += delegate { CheckForUpdates(); };
+        menu.Items.Add(updateItem);
         menu.Items.Add("Open log", null, delegate { Process.Start("notepad.exe", "\"" + Path.Combine(LegionDim.Folder, "LegionDim.log") + "\""); });
         menu.Items.Add("Exit (restore normal Fn steps)", null, delegate { ExitThread(); });
         MenuTheme.Apply(menu, theme);
@@ -713,6 +846,86 @@ internal sealed class Tray : ApplicationContext
         currentLevel = reported;
         if (target != reported) WriteBrightnessLocked(target);
         NotifyBrightness();
+    }
+
+    // Runs the network work off the UI thread; each answer comes back to the UI thread as a dialog.
+    private void CheckForUpdates()
+    {
+        updateItem.Enabled = false;
+        updateItem.Text = "Checking for updates\u2026";
+        ThreadPool.QueueUserWorkItem(delegate
+        {
+            Updater.Release release = null;
+            Exception error = null;
+            try { release = Updater.Latest(); }
+            catch (Exception e) { error = e; }
+            OnUi(delegate { ShowUpdateResult(release, error); });
+        });
+    }
+
+    private void ShowUpdateResult(Updater.Release release, Exception error)
+    {
+        ResetUpdateItem();
+        const string title = "LegionDim updates";
+        if (error != null)
+        {
+            LegionDim.Log("Update check failed: " + error.Message);
+            MessageBox.Show("Couldn't check for updates.\r\n\r\n" + error.Message, title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+        LegionDim.Log("Update check: latest " + release.Version + ", this copy " + LegionDim.Version);
+        if (release.Version <= Updater.Current)
+        {
+            MessageBox.Show("You have the latest version (" + LegionDim.Version + ").", title, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+        string available = "LegionDim " + release.Version + " is available. You have " + LegionDim.Version + ".";
+        bool canInstall = Updater.IsInstalledCopy && release.SetupUrl != null && release.SumsUrl != null;
+        if (!canInstall)
+        {
+            string why = Settings.Portable ? "This is a portable copy: download the new zip from the release page." : "Download it from the release page.";
+            if (MessageBox.Show(available + "\r\n\r\n" + why + "\r\n\r\nOpen the release page?", title, MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
+                Process.Start(release.Page);
+            return;
+        }
+        if (MessageBox.Show(available + "\r\n\r\nDownload and install it now? LegionDim will close and restart. If an Extra Dim mode is on, choose it again afterwards.",
+                title, MessageBoxButtons.YesNo, MessageBoxIcon.Information) != DialogResult.Yes)
+            return;
+        updateItem.Enabled = false;
+        updateItem.Text = "Downloading update\u2026";
+        ThreadPool.QueueUserWorkItem(delegate
+        {
+            string setup = null;
+            Exception failed = null;
+            try { setup = Updater.DownloadSetup(release); }
+            catch (Exception e) { failed = e; }
+            OnUi(delegate
+            {
+                ResetUpdateItem();
+                if (failed != null)
+                {
+                    LegionDim.Log("Update download failed: " + failed.Message);
+                    MessageBox.Show("Couldn't download the update.\r\n\r\n" + failed.Message, title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+                LegionDim.Log("Running " + setup);
+                // Setup closes this copy with --exit and starts the new one when it finishes.
+                Process.Start(setup, "/SILENT /SUPPRESSMSGBOXES /NORESTART");
+            });
+        });
+    }
+
+    private void ResetUpdateItem()
+    {
+        updateItem.Text = "Check for updates";
+        updateItem.Enabled = true;
+    }
+
+    private void OnUi(Action action)
+    {
+        if (stopping) return;
+        try { dispatcher.BeginInvoke((Action)delegate { if (!stopping) action(); }); }
+        catch (InvalidOperationException) { }
     }
 
     private void SelectTheme(int selected)

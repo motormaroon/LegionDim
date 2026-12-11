@@ -12,4 +12,5 @@ if (!$Compiler) { throw 'Install Inno Setup 6 or supply -Compiler with the full 
 if (!(Test-Path -LiteralPath (Join-Path $PSScriptRoot 'LegionDim.exe'))) { throw 'Build LegionDim.exe first with build.ps1.' }
 & $Compiler (Join-Path $PSScriptRoot 'installer\LegionDim.iss')
 if ($LASTEXITCODE -ne 0) { throw "Installer compiler failed: $LASTEXITCODE" }
-Get-Item -LiteralPath (Join-Path $PSScriptRoot 'dist\LegionDim-Setup-1.0.0.exe') | Select-Object FullName, Length
+$version = (Get-Item -LiteralPath (Join-Path $PSScriptRoot 'LegionDim.exe')).VersionInfo.ProductVersion
+Get-Item -LiteralPath (Join-Path $PSScriptRoot "dist\LegionDim-Setup-$version.exe") | Select-Object FullName, Length

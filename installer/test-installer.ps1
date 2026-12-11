@@ -33,7 +33,7 @@ try {
     Install-Test '/TASKS=autostart,desktopicon' 'install.log'
     if ((Get-FileHash (Join-Path $install 'LegionDim.exe')).Hash -ne (Get-FileHash (Join-Path $root 'LegionDim.exe')).Hash) { throw 'Installed payload differs' }
     if ((Get-Item $runKey).GetValue('LegionDim') -ne $expectedCommand) { throw 'Autostart path is not correctly quoted' }
-    if (!(Test-Path $uninstallKey) -or (Get-ItemProperty $uninstallKey).DisplayVersion -ne '1.0.0') { throw 'Uninstall registration is missing' }
+    if (!(Test-Path $uninstallKey) -or (Get-ItemProperty $uninstallKey).DisplayVersion -ne (Get-Item (Join-Path $root 'LegionDim.exe')).VersionInfo.ProductVersion) { throw 'Uninstall registration is missing' }
     if (!(Test-Path -LiteralPath (Join-Path $group 'LegionDim.lnk')) -or !(Test-Path -LiteralPath $desktop)) { throw 'Shortcuts are missing' }
     $shell = New-Object -ComObject WScript.Shell
     if ($shell.CreateShortcut((Join-Path $group 'LegionDim.lnk')).TargetPath -ne (Join-Path $install 'LegionDim.exe')) { throw 'Start menu target is incorrect' }
