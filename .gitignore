@@ -1,5 +1,6 @@
 # Build output
 LegionDim.exe
+tools/*.exe
 dist/
 .installer-validation/
 

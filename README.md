@@ -238,6 +238,13 @@ These write their results next to the EXE:
 
 The source is in `src\`, one file per part (`Tray.cs` for the tray app, `Spectrum.cs`, `LampArray.cs` and `Hid.cs` for the keyboard, `Updater.cs`, `Settings.cs` and the dialogs). `tools\` holds the integration checks used during development (`BrightnessCheck.cs`, `ExtraDimCheck.cs`, `ColorMapCheck.cs`), compiled together with `src\*.cs`. They write their results next to their own EXE. `make_icon.py` regenerates the icon artwork and needs Pillow.
 
+`tools\Screenshots.cs` renders the tray menu and Settings screenshots in `docs\` offscreen, with no keyboard needed and nothing shown on screen. It builds its own copy of the menu, so update it when the menu in `Tray.cs` changes:
+
+```powershell
+& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:exe /platform:x64 /out:tools\Screenshots.exe /main:Screenshots "/resource:LegionDim.ico,LegionDim.ico" /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Web.Extensions.dll src\*.cs tools\Screenshots.cs
+.\tools\Screenshots.exe docs
+```
+
 ## License
 
 [MIT](LICENSE). LegionDim is an independent tool and isn't affiliated with Lenovo.
