@@ -10,7 +10,7 @@ internal sealed class SettingsDialog : Form
     private readonly Action<AppSettings> saved;
     private readonly CheckBox restore, indicator, hotkeyOn, scheduleOn, idleOn;
     private readonly TextBox hotkey;
-    private readonly DateTimePicker from, to;
+    private readonly TimeInput from, to;
     private readonly ComboBox scheduleMode;
     private readonly NumericUpDown idleMinutes;
     private string hotkeyText;
@@ -83,8 +83,8 @@ internal sealed class SettingsDialog : Form
         page.Controls.Add(scheduleRow);
         var timesRow = Row();
         timesRow.Padding = new Padding(LogicalToDeviceUnits(18), 0, 0, 0);
-        from = TimePicker(s.ScheduleStart);
-        to = TimePicker(s.ScheduleEnd);
+        from = new TimeInput(s.ScheduleStart, "Start", LogicalToDeviceUnits(44));
+        to = new TimeInput(s.ScheduleEnd, "End", LogicalToDeviceUnits(44));
         timesRow.Controls.Add(new Label { AutoSize = true, Text = "from", Anchor = AnchorStyles.Left });
         timesRow.Controls.Add(from);
         timesRow.Controls.Add(new Label { AutoSize = true, Text = "until", Anchor = AnchorStyles.Left });
@@ -115,6 +115,7 @@ internal sealed class SettingsDialog : Form
         outer.Controls.Add(page, 0, 0);
         outer.Controls.Add(buttons, 0, 1);
         Controls.Add(outer);
+        DialogTheme.Track(this);
     }
 
     private void Save()
@@ -126,14 +127,12 @@ internal sealed class SettingsDialog : Form
             HotkeyEnabled = hotkeyOn.Checked,
             Hotkey = hotkeyText,
             ScheduleEnabled = scheduleOn.Checked,
-            ScheduleStart = from.Value.TimeOfDay,
-            ScheduleEnd = to.Value.TimeOfDay,
+            ScheduleStart = from.Value,
+            ScheduleEnd = to.Value,
             ScheduleVariant = Math.Max(0, scheduleMode.SelectedIndex),
             IdleEnabled = idleOn.Checked,
             IdleMinutes = (int)idleMinutes.Value,
         };
-        s.ScheduleStart = new TimeSpan(s.ScheduleStart.Hours, s.ScheduleStart.Minutes, 0);
-        s.ScheduleEnd = new TimeSpan(s.ScheduleEnd.Hours, s.ScheduleEnd.Minutes, 0);
         if (s.ScheduleEnabled && s.ScheduleStart == s.ScheduleEnd)
         {
             MessageBox.Show(this, "The schedule's start and end times are the same.", Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -157,19 +156,6 @@ internal sealed class SettingsDialog : Form
 
     private Label Note(string text)
     {
-        return new Label { AutoSize = true, Text = text, ForeColor = SystemColors.GrayText, Margin = new Padding(LogicalToDeviceUnits(18), 0, 0, 10), MaximumSize = new Size(LogicalToDeviceUnits(460), 0) };
-    }
-
-    private DateTimePicker TimePicker(TimeSpan time)
-    {
-        return new DateTimePicker
-        {
-            Format = DateTimePickerFormat.Custom,
-            CustomFormat = "HH:mm",
-            ShowUpDown = true,
-            Value = DateTime.Today + time,
-            Width = LogicalToDeviceUnits(80),
-            Anchor = AnchorStyles.Left,
-        };
+        return new Label { AutoSize = true, Text = text, Tag = DialogTheme.NoteTag, Margin = new Padding(LogicalToDeviceUnits(18), 0, 0, 10), MaximumSize = new Size(LogicalToDeviceUnits(460), 0) };
     }
 }

@@ -139,6 +139,7 @@ internal sealed class Tray : ApplicationContext
         menu.Items.Add("Open log", null, delegate { Process.Start("notepad.exe", "\"" + Path.Combine(LegionDim.Folder, "LegionDim.log") + "\""); });
         menu.Items.Add("Exit (restore normal Fn steps)", null, delegate { ExitThread(); });
         MenuTheme.Apply(menu, theme);
+        DialogTheme.Set(theme);
         // Turning Windows' high-contrast mode on or off, or its light/dark mode, changes the colours.
         SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
         SystemEvents.PowerModeChanged += OnPowerModeChanged;
@@ -641,12 +642,13 @@ internal sealed class Tray : ApplicationContext
         try { MenuTheme.Save(theme); }
         catch (Exception e) { LegionDim.Log("Cannot save theme: " + e.Message); }
         MenuTheme.Apply(menu, theme);
+        DialogTheme.Set(theme);
     }
 
     private void OnUserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
     {
         if (stopping || (e.Category != UserPreferenceCategory.Accessibility && e.Category != UserPreferenceCategory.Color && e.Category != UserPreferenceCategory.General)) return;
-        try { dispatcher.BeginInvoke((Action)delegate { if (!stopping) MenuTheme.Apply(menu, theme); }); }
+        try { dispatcher.BeginInvoke((Action)delegate { if (!stopping) { MenuTheme.Apply(menu, theme); DialogTheme.Set(theme); } }); }
         catch (InvalidOperationException) { }
     }
 

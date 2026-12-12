@@ -88,6 +88,7 @@ internal sealed class AboutDialog : Form
         CancelButton = ok;
 
         Controls.Add(layout);
+        DialogTheme.Track(this);
     }
 
     // The ICO's largest frame as an image. make_icon.py stores each frame as a PNG, which

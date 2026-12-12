@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Settings and About follow the theme:** both windows now use the menu's Dark, Light or System choice, title bar included, and switch at once when it changes. The schedule's times are now hour and minute boxes, because Windows' time picker cannot be drawn dark.
+
 ## 1.1.0
 
 - **Settings window** (tray menu > Settings…) for the new options below.
