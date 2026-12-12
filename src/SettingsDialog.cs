@@ -2,35 +2,41 @@ using System;
 using System.Drawing;
 using System.Windows.Forms;
 
-// LegionDim's options in one window: startup restore, the on-screen indicator, the Extra Dim
-// hotkey, the evening schedule and turning the backlight off when idle. OK saves them all.
+// LegionDim's options in one window: Start with Windows, the theme, startup restore, the on-screen
+// indicator, the Extra Dim hotkey, the evening schedule and turning the backlight off when idle.
+// OK saves them all.
 internal sealed class SettingsDialog : Form
 {
     private static SettingsDialog open;
     private readonly Action<AppSettings> saved;
-    private readonly CheckBox restore, indicator, hotkeyOn, scheduleOn, idleOn;
+    private readonly Action<int> themeChosen;
+    private readonly int theme;
+    private readonly bool autoStartWas;
+    private readonly CheckBox startWithWindows, restore, indicator, hotkeyOn, scheduleOn, idleOn;
     private readonly TextBox hotkey;
     private readonly TimeInput from, to;
-    private readonly ComboBox scheduleMode;
+    private readonly ComboBox scheduleMode, themeBox;
     private readonly NumericUpDown idleMinutes;
     private string hotkeyText;
 
-    internal static void ShowSingle(Action<AppSettings> saved)
+    internal static void ShowSingle(Action<AppSettings> saved, int theme, Action<int> themeChosen)
     {
         if (open != null && !open.IsDisposed)
         {
             open.Activate();
             return;
         }
-        open = new SettingsDialog(AppSettings.Load(), saved);
+        open = new SettingsDialog(AppSettings.Load(), saved, theme, themeChosen);
         open.FormClosed += delegate { open = null; };
         open.Show();
         open.Activate();
     }
 
-    private SettingsDialog(AppSettings s, Action<AppSettings> saved)
+    private SettingsDialog(AppSettings s, Action<AppSettings> saved, int theme, Action<int> themeChosen)
     {
         this.saved = saved;
+        this.theme = theme;
+        this.themeChosen = themeChosen;
         Text = "LegionDim settings";
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
@@ -45,6 +51,26 @@ internal sealed class SettingsDialog : Form
             if (resource != null) Icon = new Icon(resource);
 
         var page = new FlowLayoutPanel { AutoSize = true, FlowDirection = FlowDirection.TopDown, WrapContents = false, Dock = DockStyle.Fill };
+
+        startWithWindows = new CheckBox { AutoSize = true, Text = "Start with Windows", Margin = new Padding(0, 0, 0, 4) };
+        try { autoStartWas = startWithWindows.Checked = AutoStart.IsEnabled(); }
+        catch (Exception e)
+        {
+            startWithWindows.Enabled = false;
+            LegionDim.Log("Cannot read autostart: " + e.Message);
+        }
+        page.Controls.Add(startWithWindows);
+        var themeRow = Row();
+        themeRow.Margin = new Padding(0, 0, 0, 8);
+        themeRow.Controls.Add(new Label { AutoSize = true, Text = "Theme:", Anchor = AnchorStyles.Left, Margin = new Padding(0, 3, 3, 3) });
+        themeBox = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = LogicalToDeviceUnits(120), Anchor = AnchorStyles.Left, AccessibleName = "Theme" };
+        themeBox.Items.AddRange(MenuTheme.Names);
+        themeBox.SelectedIndex = theme;
+        themeRow.Controls.Add(themeBox);
+        page.Controls.Add(themeRow);
+        var themeNote = Note("System follows Windows' light or dark mode.");
+        themeNote.Margin = new Padding(0, 0, 0, 10);
+        page.Controls.Add(themeNote);
 
         restore = new CheckBox { AutoSize = true, Text = "Restore the last brightness or Extra Dim mode when LegionDim starts", Checked = s.RestoreAtStartup, Margin = new Padding(0, 0, 0, 4) };
         indicator = new CheckBox { AutoSize = true, Text = "Show the level on screen when it changes from the keyboard, hotkey or schedule", Checked = s.ShowIndicator, Margin = new Padding(0, 0, 0, 12) };
@@ -138,6 +164,20 @@ internal sealed class SettingsDialog : Form
             MessageBox.Show(this, "The schedule's start and end times are the same.", Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
+        if (startWithWindows.Enabled && startWithWindows.Checked != autoStartWas)
+        {
+            try
+            {
+                AutoStart.SetEnabled(startWithWindows.Checked);
+                LegionDim.Log("Start with Windows: " + (startWithWindows.Checked ? "on" : "off"));
+            }
+            catch (Exception e)
+            {
+                LegionDim.Log("Cannot change autostart: " + e.Message);
+                MessageBox.Show(this, "Could not change Start with Windows.\r\n\r\n" + e.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+        }
         try { s.Save(); }
         catch (Exception e)
         {
@@ -147,6 +187,7 @@ internal sealed class SettingsDialog : Form
         }
         Close();
         saved(s);
+        if (themeBox.SelectedIndex >= 0 && themeBox.SelectedIndex != theme) themeChosen(themeBox.SelectedIndex);
     }
 
     private FlowLayoutPanel Row()

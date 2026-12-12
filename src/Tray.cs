@@ -14,7 +14,6 @@ internal sealed class Tray : ApplicationContext
 {
     private readonly NotifyIcon icon;
     private readonly Icon applicationIcon;
-    private readonly ToolStripMenuItem autoStartItem;
     private readonly ToolStripMenuItem updateItem;
     private readonly ContextMenuStrip menu = new ContextMenuStrip();
     // "LegionDim.exe --exit" signals this; Windows waits on it for us and the UI thread exits.
@@ -22,6 +21,7 @@ internal sealed class Tray : ApplicationContext
     private readonly RegisteredWaitHandle exitWait;
     private int theme = MenuTheme.Load();
     private readonly ToolStripMenuItem brightnessMenu;
+    private readonly ToolStripMenuItem extraDimMenu;
     private readonly ToolStripMenuItem extraDimItem;
     private readonly ToolStripMenuItem extraDimColorItem;
     private readonly ToolStripMenuItem extraDimLowSpillItem;
@@ -75,19 +75,10 @@ internal sealed class Tray : ApplicationContext
         startExtraDimColor = tryExtraDimColor || tryExtraDimLowSpill > 0;
         startExtraDimLowSpill = tryExtraDimLowSpill;
         dispatcher.CreateControl();
+        // Lighting: the hardware levels and the Extra Dim modes, each in its own submenu. Then the
+        // Settings window, which holds every option, a Help submenu, and Exit.
         brightnessMenu = new ToolStripMenuItem("Brightness: connecting");
-        extraDimItem = new ToolStripMenuItem("Extra Dim (White)");
-        extraDimItem.ToolTipText = "Static dim white below the lowest native setting. Choose a normal level to restore your lighting.";
-        extraDimItem.Click += delegate { SelectExtraDim(); };
-        extraDimColorItem = new ToolStripMenuItem("Extra Dim (Color)");
-        extraDimColorItem.ToolTipText = "Dim white with pink key highlights and a yellow Delete key.";
-        extraDimColorItem.Click += delegate { SelectExtraDim(true); };
-        extraDimLowSpillItem = new ToolStripMenuItem("Extra Dim (Color, Low Spill)");
-        extraDimLowSpillItem.ToolTipText = "Dimmer white keys with the same stronger pink and yellow highlights.";
-        extraDimLowSpillItem.Click += delegate { SelectExtraDim(true, 1); };
-        extraDimLowerSpillItem = new ToolStripMenuItem("Extra Dim (Color, Lower Spill)");
-        extraDimLowerSpillItem.ToolTipText = "Even dimmer white keys, retaining the same strong pink and yellow highlights.";
-        extraDimLowerSpillItem.Click += delegate { SelectExtraDim(true, 2); };
+        brightnessMenu.ToolTipText = "The Fn arrow keys step through Off, 20%, 70% and 100%.";
         for (int i = 0; i < brightnessItems.Length; i++)
         {
             int level = i;
@@ -95,49 +86,44 @@ internal sealed class Tray : ApplicationContext
             item.Click += delegate { SelectBrightness(level); };
             brightnessItems[i] = item;
             brightnessMenu.DropDownItems.Add(item);
-            if (i == 0)
-            {
-                brightnessMenu.DropDownItems.Add(extraDimItem);
-                brightnessMenu.DropDownItems.Add(extraDimColorItem);
-                brightnessMenu.DropDownItems.Add(extraDimLowSpillItem);
-                brightnessMenu.DropDownItems.Add(extraDimLowerSpillItem);
-            }
         }
         menu.Items.Add(brightnessMenu);
-        var title = new ToolStripMenuItem("Fn arrows: 0 / 20 / 70 / 100%");
-        title.Enabled = false;
-        menu.Items.Add(title);
-        menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add(MenuTheme.CreateMenu(SelectTheme));
-        autoStartItem = new ToolStripMenuItem("Start with Windows");
-        autoStartItem.ToolTipText = "Launch LegionDim when you sign in.";
-        autoStartItem.Click += delegate
-        {
-            try
-            {
-                bool enabled = !AutoStart.IsEnabled();
-                AutoStart.SetEnabled(enabled);
-                LegionDim.Log("Start with Windows: " + (enabled ? "on" : "off"));
-            }
-            catch (Exception e)
-            {
-                LegionDim.Log("Cannot change autostart: " + e.Message);
-                MessageBox.Show("Could not change Start with Windows.\r\n\r\n" + e.Message, "LegionDim", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-            RefreshAutoStart();
-        };
-        menu.Items.Add(autoStartItem);
-        menu.Opening += delegate { RefreshAutoStart(); RefreshBrightness(); };
-        RefreshAutoStart();
+
+        extraDimMenu = new ToolStripMenuItem("Extra Dim");
+        extraDimMenu.ToolTipText = "Dimmer than the lowest level. Choose a brightness level to leave it.";
+        extraDimItem = new ToolStripMenuItem("White");
+        extraDimItem.ToolTipText = "Static dim white below the lowest native setting.";
+        extraDimItem.Click += delegate { SelectExtraDim(); };
+        extraDimColorItem = new ToolStripMenuItem("Color");
+        extraDimColorItem.ToolTipText = "Dim white with pink key highlights and a yellow Delete key.";
+        extraDimColorItem.Click += delegate { SelectExtraDim(true); };
+        extraDimLowSpillItem = new ToolStripMenuItem("Color, Low Spill");
+        extraDimLowSpillItem.ToolTipText = "Dimmer white keys with the same stronger pink and yellow highlights.";
+        extraDimLowSpillItem.Click += delegate { SelectExtraDim(true, 1); };
+        extraDimLowerSpillItem = new ToolStripMenuItem("Color, Lower Spill");
+        extraDimLowerSpillItem.ToolTipText = "Even dimmer white keys, retaining the same strong pink and yellow highlights.";
+        extraDimLowerSpillItem.Click += delegate { SelectExtraDim(true, 2); };
+        extraDimMenu.DropDownItems.AddRange(new ToolStripItem[] { extraDimItem, extraDimColorItem, extraDimLowSpillItem, extraDimLowerSpillItem });
+        menu.Items.Add(extraDimMenu);
+        menu.Opening += delegate { RefreshBrightness(); };
         RefreshBrightness();
-        menu.Items.Add("Settings\u2026", null, delegate { SettingsDialog.ShowSingle(ApplySettings); });
+        menu.Items.Add(new ToolStripSeparator());
+
+        menu.Items.Add("Settings\u2026", null, delegate { SettingsDialog.ShowSingle(ApplySettings, theme, SelectTheme); });
+        var help = new ToolStripMenuItem("Help");
         updateItem = new ToolStripMenuItem("Check for updates");
         updateItem.ToolTipText = "Version " + LegionDim.Version + ". Looks for a newer release on GitHub.";
         updateItem.Click += delegate { CheckForUpdates(); };
-        menu.Items.Add(updateItem);
-        menu.Items.Add("About LegionDim", null, delegate { AboutDialog.ShowSingle(); });
-        menu.Items.Add("Open log", null, delegate { Process.Start("notepad.exe", "\"" + Path.Combine(LegionDim.Folder, "LegionDim.log") + "\""); });
-        menu.Items.Add("Exit (restore normal Fn steps)", null, delegate { ExitThread(); });
+        help.DropDownItems.Add(updateItem);
+        help.DropDownItems.Add("Open log", null, delegate { Process.Start("notepad.exe", "\"" + Path.Combine(LegionDim.Folder, "LegionDim.log") + "\""); });
+        help.DropDownItems.Add(new ToolStripSeparator());
+        help.DropDownItems.Add("About LegionDim", null, delegate { AboutDialog.ShowSingle(); });
+        menu.Items.Add(help);
+        menu.Items.Add(new ToolStripSeparator());
+
+        var exit = new ToolStripMenuItem("Exit") { ToolTipText = "Closes LegionDim. The Fn keys go back to their normal steps." };
+        exit.Click += delegate { ExitThread(); };
+        menu.Items.Add(exit);
         MenuTheme.Apply(menu, theme);
         DialogTheme.Set(theme);
         // Turning Windows' high-contrast mode on or off, or its light/dark mode, changes the colours.
@@ -172,8 +158,11 @@ internal sealed class Tray : ApplicationContext
         lock (activeLock)
         {
             brightnessMenu.Enabled = active != null && currentLevel >= 0;
+            extraDimMenu.Enabled = brightnessMenu.Enabled;
             string extraName = extraDimLowSpillLevel == 2 ? "Extra Dim (Color, Lower Spill)" : (extraDimLowSpillLevel == 1 ? "Extra Dim (Color, Low Spill)" : (extraDimColorActive ? "Extra Dim (Color)" : "Extra Dim (White)"));
-            brightnessMenu.Text = brightnessMenu.Enabled ? "Brightness: " + (extraDimActive ? extraName : BrightnessLabel(currentLevel)) : "Brightness: unavailable";
+            // Each submenu's title shows the current state when it is the one in use.
+            brightnessMenu.Text = !brightnessMenu.Enabled ? "Brightness: unavailable" : extraDimActive ? "Brightness" : "Brightness: " + BrightnessLabel(currentLevel);
+            extraDimMenu.Text = brightnessMenu.Enabled && extraDimActive ? "Extra Dim: " + extraName.Substring("Extra Dim (".Length).TrimEnd(')') : "Extra Dim";
             extraDimItem.Checked = brightnessMenu.Enabled && extraDimActive && !extraDimColorActive;
             extraDimColorItem.Checked = brightnessMenu.Enabled && extraDimActive && extraDimColorActive && extraDimLowSpillLevel == 0;
             extraDimLowSpillItem.Checked = brightnessMenu.Enabled && extraDimActive && extraDimLowSpillLevel == 1;
@@ -650,20 +639,6 @@ internal sealed class Tray : ApplicationContext
         if (stopping || (e.Category != UserPreferenceCategory.Accessibility && e.Category != UserPreferenceCategory.Color && e.Category != UserPreferenceCategory.General)) return;
         try { dispatcher.BeginInvoke((Action)delegate { if (!stopping) { MenuTheme.Apply(menu, theme); DialogTheme.Set(theme); } }); }
         catch (InvalidOperationException) { }
-    }
-
-    private void RefreshAutoStart()
-    {
-        try
-        {
-            autoStartItem.Checked = AutoStart.IsEnabled();
-            autoStartItem.Enabled = true;
-        }
-        catch (Exception e)
-        {
-            autoStartItem.Enabled = false;
-            LegionDim.Log("Cannot read autostart: " + e.Message);
-        }
     }
 
     private void SetText(string text)

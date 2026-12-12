@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **Settings and About follow the theme:** both windows now use the menu's Dark, Light or System choice, title bar included, and switch at once when it changes. The schedule's times are now hour and minute boxes, because Windows' time picker cannot be drawn dark.
+- **Tidier tray menu:** Brightness and Extra Dim are now separate submenus, each showing its current state. Theme and Start with Windows moved into the Settings window, and Check for updates, Open log and About into a Help submenu. The menu's top level is down from ten items to five.
 
 ## 1.1.0
 

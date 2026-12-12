@@ -40,14 +40,14 @@ internal sealed class Theme
     }
 }
 
-// The Theme submenu, the saved choice, and painting a menu (with all its submenus) in a theme.
+// The saved theme choice (chosen in Settings), and painting a menu (with all its submenus) in a theme.
 // Kept apart from Tray so it can be tested without opening the keyboard controller.
 internal static class MenuTheme
 {
     private const string SettingsKey = @"Software\LegionDim";
     private const string ValueName = "Theme";
     private static readonly Theme[] Themes = { Theme.Dark, Theme.Light };
-    private static readonly string[] Names = { "Dark", "Light", "System" };
+    internal static readonly string[] Names = { "Dark", "Light", "System" };
     internal const int SystemTheme = 2;
 
     // 0 Dark, 1 Light, 2 System (the default, also when unset or unreadable): follows Windows'
@@ -86,24 +86,11 @@ internal static class MenuTheme
         }
     }
 
-    internal static ToolStripMenuItem CreateMenu(Action<int> chosen)
-    {
-        var menu = new ToolStripMenuItem("Theme") { Name = "Theme" };
-        for (int i = 0; i < Names.Length; i++)
-        {
-            int index = i;
-            var item = new ToolStripMenuItem(Names[i]) { Tag = index };
-            item.Click += delegate { chosen(index); };
-            menu.DropDownItems.Add(item);
-        }
-        return menu;
-    }
-
     internal static void Apply(ContextMenuStrip menu, int theme)
     {
         var renderer = new ThemedMenuRenderer(Resolve(theme));
         menu.Renderer = renderer;
-        ApplyToItems(menu.Items, renderer, theme);
+        ApplyToItems(menu.Items, renderer);
     }
 
     // The colours to draw with for a saved choice: System picks Dark or Light from Windows' taskbar
@@ -128,18 +115,16 @@ internal static class MenuTheme
     }
 
     // Each submenu is its own window and keeps the renderer it first opened with: set them all.
-    private static void ApplyToItems(ToolStripItemCollection items, ToolStripRenderer renderer, int theme)
+    private static void ApplyToItems(ToolStripItemCollection items, ToolStripRenderer renderer)
     {
         foreach (ToolStripItem item in items)
         {
             var parent = item as ToolStripMenuItem;
             if (parent == null) continue;
-            if (parent.Tag is int && parent.OwnerItem != null && parent.OwnerItem.Name == "Theme")
-                parent.Checked = (int)parent.Tag == theme;
             if (parent.HasDropDownItems)
             {
                 parent.DropDown.Renderer = renderer;
-                ApplyToItems(parent.DropDownItems, renderer, theme);
+                ApplyToItems(parent.DropDownItems, renderer);
             }
         }
     }

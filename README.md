@@ -11,7 +11,7 @@ A small Windows tray app for the Spectrum keyboard backlight on the Lenovo Legio
 | ![Brightness flyout with a slider and an Extra Dim button, Dark theme](docs/flyout-dark.png) | ![Brightness flyout, Light theme](docs/flyout-light.png) |
 | ![On-screen indicator showing 70%, Dark theme](docs/indicator-dark.png) | ![On-screen indicator, Light theme](docs/indicator-light.png) |
 
-From top to bottom: the icon at 128, 64, 32, 24 and 16 px (Windows uses 16–32 px in the tray, depending on display scaling), the tray menu, the flyout that a left-click opens, and the on-screen indicator. The menu follows Windows' light or dark mode unless you pick one in its **Theme** submenu.
+From top to bottom: the icon at 128, 64, 32, 24 and 16 px (Windows uses 16–32 px in the tray, depending on display scaling), the tray menu, the flyout that a left-click opens, and the on-screen indicator. The menu follows Windows' light or dark mode unless you pick one under **Theme** in Settings.
 
 ## Features
 
@@ -25,7 +25,7 @@ From top to bottom: the icon at 128, 64, 32, 24 and 16 px (Windows uses 16–32 
 - **On-screen indicator** when the level changes from the Fn keys, hotkey or schedule. It makes no sound and leaves nothing in the notification centre.
 - **Start with Windows:** optional; no admin rights needed.
 - **Dark, light or system menu:** follows Windows' light/dark mode by default, and high-contrast mode when it's on.
-- **Update check on request:** **Check for updates** in the tray menu. An installed copy can download and install the new version for you.
+- **Update check on request:** **Help ▸ Check for updates** in the tray menu. An installed copy can download and install the new version for you.
 - **Lightweight:** no service, driver or keyboard hook, and no network access unless you choose **Check for updates**. The hotkey uses Windows' `RegisterHotKey`, which claims that one combination and sees no other keys. It doesn't need Legion Space or Legion Toolkit.
 
 ## Install
@@ -87,13 +87,12 @@ Left-click the tray icon for a small window with a brightness slider. Drag it, u
 
 | Item | What it does |
 |---|---|
-| **Brightness** | Sets Off or 20–100%. Greyed out while the keyboard is disconnected. |
-| **Extra Dim** modes | See below. |
-| **Start with Windows** | Toggles autostart at sign-in. |
-| **Settings…** | Opens the Settings window. See below. |
-| **Check for updates** | Looks for a newer version on GitHub. See below. |
-| **About LegionDim** | Shows the version, whether this copy is installed or portable, the license and a link to this repository. |
-| **Theme** | Dark, Light, or System (the default), which follows Windows' light/dark mode. |
+| **Brightness ▸** | Off or 20–100%. The title shows the current level. Greyed out while the keyboard is disconnected. |
+| **Extra Dim ▸** | White, Color, Color Low Spill, Color Lower Spill. See below. The title shows the mode while one is on. |
+| **Settings…** | Opens the Settings window, which holds every option. See below. |
+| **Help ▸ Check for updates** | Looks for a newer version on GitHub. See below. |
+| **Help ▸ Open log** | Opens `LegionDim.log` in Notepad. |
+| **Help ▸ About LegionDim** | Shows the version, whether this copy is installed or portable, the license and a link to this repository. |
 | **Exit** | Quits LegionDim. Brightness stays where it is, and Fn keys go back to the firmware's steps. |
 
 ### Extra Dim modes
@@ -124,6 +123,8 @@ If LegionDim is interrupted while Extra Dim is on, it restores normal lighting t
 
 | Option | What it does |
 |---|---|
+| **Start with Windows** | Starts LegionDim when you sign in. |
+| **Theme** | Dark, Light, or System (the default), which follows Windows' light/dark mode. Applies to the menu, flyout, indicator and windows. |
 | **Restore the last brightness or Extra Dim mode** | On by default. At startup, LegionDim puts back the level or Extra Dim mode you chose last. Levels set by the schedule or idle off aren't remembered as your choice. |
 | **Show the level on screen** | On by default. Shows the indicator for about 1.5 s when the Fn keys, the hotkey or the schedule change the level. Changes from the menu or flyout don't show it. |
 | **Hotkey** | On by default, Ctrl+Alt+D. Click the box and press a new combination; it needs Ctrl or Alt. If another program already uses it, LegionDim tells you and leaves it unregistered. |
@@ -134,7 +135,7 @@ After the laptop wakes from sleep, LegionDim waits a few seconds and puts back t
 
 ### Updates
 
-LegionDim never checks for updates on its own. Choose **Check for updates** from the tray menu, and it asks GitHub for the latest release of this repository. Nothing else is sent, apart from the app's name in the request.
+LegionDim never checks for updates on its own. Choose **Help ▸ Check for updates** from the tray menu, and it asks GitHub for the latest release of this repository. Nothing else is sent, apart from the app's name in the request.
 
 - **If you're up to date,** it says so.
 - **New version available:** it shows what's new, taken from the release notes.
