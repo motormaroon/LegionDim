@@ -22,7 +22,7 @@ using Microsoft.Win32.SafeHandles;
 // No keyboard hooks, EC writes, drivers, network calls, or Lenovo SDK required.
 internal static class LegionDim
 {
-    internal const string Version = "1.1.0";
+    internal const string Version = "1.2.0";
     internal static readonly string Folder = AppDomain.CurrentDomain.BaseDirectory;
     private static readonly object LogLock = new object();
 
