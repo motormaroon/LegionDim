@@ -22,7 +22,7 @@ using Microsoft.Win32.SafeHandles;
 // No keyboard hooks, EC writes, drivers, network calls, or Lenovo SDK required.
 internal static class LegionDim
 {
-    internal const string Version = "1.2.1";
+    internal const string Version = "1.3.0";
     internal static readonly string Folder = AppDomain.CurrentDomain.BaseDirectory;
     private static readonly object LogLock = new object();
 
@@ -177,9 +177,15 @@ internal static class LegionDim
 
     // Event 2 is also sent for host writes and Fn+Space. Equal levels are echoes.
     // Only upward changes in event 2 are interpreted as Fn+Up. Event 3 is Fn+Down.
-    internal static int Map(int previous, int kind, int reported)
+    internal static int Map(int previous, int kind, int reported, AppSettings.Steps steps = AppSettings.Steps.Classic)
     {
         if (reported < 0 || reported > 9) return previous;
+        if (steps != AppSettings.Steps.Classic)
+        {
+            if (kind == 3) return Math.Max(0, previous - 1);
+            if (kind == 2 && reported > previous) return previous + 1;
+            return reported;
+        }
         if (kind == 3)
         {
             if (previous > 6) return 6;

@@ -137,6 +137,9 @@ internal static class Preferences
 // The options in the Settings dialog, loaded once and saved together.
 internal sealed class AppSettings
 {
+    internal enum Steps { Classic, Fine, FineExtraDim }
+    internal static readonly string[] StepNames = { "Classic", "Fine (native levels)", "10% steps" };
+    internal Steps FnSteps = Steps.FineExtraDim;
     internal bool RestoreAtStartup = true;
     internal bool ShowIndicator = true;
     internal bool HotkeyEnabled = true;
@@ -151,6 +154,7 @@ internal sealed class AppSettings
     internal static AppSettings Load()
     {
         var s = new AppSettings();
+        s.FnSteps = (Steps)Preferences.GetInt("FnSteps", (int)s.FnSteps, 0, 2);
         s.RestoreAtStartup = Preferences.GetBool("RestoreAtStartup", s.RestoreAtStartup);
         s.ShowIndicator = Preferences.GetBool("ShowIndicator", s.ShowIndicator);
         s.HotkeyEnabled = Preferences.GetBool("HotkeyEnabled", s.HotkeyEnabled);
@@ -166,6 +170,7 @@ internal sealed class AppSettings
 
     internal void Save()
     {
+        Preferences.Set("FnSteps", ((int)FnSteps).ToString());
         Preferences.Set("RestoreAtStartup", RestoreAtStartup ? "1" : "0");
         Preferences.Set("ShowIndicator", ShowIndicator ? "1" : "0");
         Preferences.Set("HotkeyEnabled", HotkeyEnabled ? "1" : "0");
@@ -189,8 +194,8 @@ internal sealed class AppSettings
 // The four Extra Dim variants, numbered 0-3 in menu order.
 internal static class ExtraDim
 {
-    internal static readonly string[] Names = { "Extra Dim (White)", "Extra Dim (Color)", "Extra Dim (Color, Low Spill)", "Extra Dim (Color, Lower Spill)" };
-    internal static readonly string[] Keys = { "White", "Color", "LowSpill", "LowerSpill" };
+    internal static readonly string[] Names = { "Extra Dim (White)", "Extra Dim (Color)", "Extra Dim (Color, Low Spill)", "Extra Dim (Color, Lower Spill)", "Extra Dim (Orange & Blue)" };
+    internal static readonly string[] Keys = { "White", "Color", "LowSpill", "LowerSpill", "OrangeBlue" };
     internal static bool Colored(int variant) { return variant > 0; }
     internal static int Spill(int variant) { return variant <= 1 ? 0 : variant - 1; }
     internal static int Of(bool colored, int lowSpill) { return !colored ? 0 : lowSpill + 1; }

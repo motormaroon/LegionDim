@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0
+
+- Separate **Brightness** and **Keyboard color theme** menus. Static themes keep their colors as you change brightness.
+- **Orange & Blue** starts at 10% when there is no saved lighting choice. LegionDim restores the last chosen lighting on subsequent starts.
+- **Fn+Up/Down** use 10% steps by default. Lenovo effects skip 10%. Classic and Fine (native levels) are available in Settings.
+
 ## 1.2.1
 
 - A brighter keyboard icon with colorful rays makes LegionDim easier to spot on light and dark taskbars. The smallest tray icons use three larger keys to keep the colors distinct.

@@ -85,14 +85,14 @@ internal sealed class Spectrum : IDisposable
         LegionDim.Log("Recovered normal lighting after interrupted extra-dim session");
     }
 
-    internal void BeginExtraDim(int restoreLevel, bool colored = false, int lowSpill = 0)
+    internal void BeginExtraDim(int restoreLevel, bool colored = false, int lowSpill = 0, bool normalBrightness = false)
     {
         if (extraLamps != null)
         {
             // Already ours: send the whole takeover again, since sleep can hand the lamps back to
             // the firmware without telling us.
             extraLamps.SetAutonomous(false);
-            extraLamps.SetExtraDimColors(colored, lowSpill);
+            extraLamps.SetExtraDimColors(colored, lowSpill, normalBrightness);
             SetLightingOwner(false);
             return;
         }
@@ -101,7 +101,7 @@ internal sealed class Spectrum : IDisposable
         {
             File.WriteAllText(RecoveryPath, restoreLevel.ToString());
             extraLamps.SetAutonomous(false);
-            extraLamps.SetExtraDimColors(colored, lowSpill);
+            extraLamps.SetExtraDimColors(colored, lowSpill, normalBrightness);
             SetLightingOwner(false);
         }
         catch

@@ -109,17 +109,40 @@ internal sealed class LampArray : IDisposable
         if (found.Count != 11) throw new IOException("The keyboard map does not contain all eleven highlighted keys");
         return colors;
     }
-    internal void SetExtraDimColors(bool colored, int lowSpill = 0)
+    internal void SetExtraDimColors(bool colored, int lowSpill = 0, bool normalBrightness = false)
     {
+        if (colored && lowSpill == 3)
+        {
+            SetOrangeBlue(normalBrightness);
+            return;
+        }
         if (lowSpill < 0 || lowSpill > 2) throw new ArgumentOutOfRangeException("lowSpill");
-        if (!colored) { SetGray(64); return; }
+        int scale = normalBrightness ? 2 : 1;
+        if (!colored) { SetGray((byte)(64 * scale)); return; }
         var colors = HighlightPlan(); // Validate the map before changing any lamp.
         byte baseWhite = lowSpill == 2 ? (byte)32 : (lowSpill == 1 ? (byte)48 : (byte)64);
+        baseWhite *= (byte)scale;
         SetRange(0, count - 1, baseWhite, baseWhite, baseWhite, false);
         for (int i = 0; i < colors.Count; i++)
         {
             var color = colors[i];
-            SetRange(color.Lamp.Id, color.Lamp.Id, color.R, color.G, color.B, i == colors.Count - 1);
+            SetRange(color.Lamp.Id, color.Lamp.Id, (byte)(color.R * scale), (byte)(color.G * scale), (byte)(color.B * scale), i == colors.Count - 1);
+        }
+    }
+
+    private void SetOrangeBlue(bool normalBrightness)
+    {
+        // Static keyboard colors captured from the active Spectrum preset. Map its
+        // accents by HID usage because the two controllers use different key IDs.
+        var accents = HighlightPlan();
+        int divisor = normalBrightness ? 1 : 2;
+        SetRange(0, count - 1, (byte)(3 / divisor), (byte)(105 / divisor), (byte)(130 / divisor), false);
+        for (int i = 0; i < accents.Count; i++)
+        {
+            var accent = accents[i];
+            byte green = (byte)((accent.Lamp.Binding == 0x4C ? 251 : 123) / divisor);
+            byte blue = (byte)((accent.Lamp.Binding == 0x4C ? 0 : 76) / divisor);
+            SetRange(accent.Lamp.Id, accent.Lamp.Id, (byte)(255 / divisor), green, blue, i == accents.Count - 1);
         }
     }
     internal void SetAutonomous(bool enabled) { Send(new byte[] {6, enabled ? (byte)1 : (byte)0}); }

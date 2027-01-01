@@ -31,8 +31,10 @@ internal static class Screenshots
             Directory.CreateDirectory(folder);
             Menu(0, Color.FromArgb(32, 32, 32), Path.Combine(folder, "menu-dark.png"));
             Menu(1, Color.FromArgb(243, 243, 243), Path.Combine(folder, "menu-light.png"));
+            Menu(0, Color.FromArgb(32, 32, 32), Path.Combine(folder, "colors-dark.png"), true);
+            Menu(1, Color.FromArgb(243, 243, 243), Path.Combine(folder, "colors-light.png"), true);
             SettingsWindow(Path.Combine(folder, "settings.png"));
-            Console.WriteLine("Wrote menu-dark.png, menu-light.png and settings.png to " + folder);
+            Console.WriteLine("Wrote tray menu and Settings screenshots to " + folder);
             return 0;
         }
         catch (Exception e)
@@ -42,18 +44,18 @@ internal static class Screenshots
         }
     }
 
-    // The menu at 20% with Brightness highlighted and its submenu open beside it, on a plain
+    // The menu at 10% with a submenu open, on a plain
     // background in the theme's desktop colour.
-    private static void Menu(int theme, Color background, string path)
+    private static void Menu(int theme, Color background, string path, bool showColors = false)
     {
         var menu = new ContextMenuStrip();
-        var brightness = new ToolStripMenuItem("Brightness: 20%");
-        foreach (string level in new[] { "Off", "20%", "30%", "40%", "50%", "60%", "70%", "80%", "90%", "100%" })
-            brightness.DropDownItems.Add(new ToolStripMenuItem(level) { Checked = level == "20%" });
+        var brightness = new ToolStripMenuItem("Brightness: 10%");
+        foreach (string level in new[] { "Off", "10%", "20%", "30%", "40%", "50%", "60%", "70%", "80%", "90%", "100%" })
+            brightness.DropDownItems.Add(new ToolStripMenuItem(level) { Checked = level == "10%" });
         menu.Items.Add(brightness);
-        var extraDim = new ToolStripMenuItem("Extra Dim");
-        foreach (string name in new[] { "White", "Color", "Color, Low Spill", "Color, Lower Spill" })
-            extraDim.DropDownItems.Add(name);
+        var extraDim = new ToolStripMenuItem("Keyboard color theme");
+        foreach (string name in Tray.ColorThemes)
+            extraDim.DropDownItems.Add(new ToolStripMenuItem(name.Replace("&", "&&")) { Checked = name == "Orange & Blue" });
         menu.Items.Add(extraDim);
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Settings…");
@@ -67,13 +69,14 @@ internal static class Screenshots
         menu.Items.Add("Exit");
         MenuTheme.Apply(menu, theme);
 
-        using (Bitmap main = Render(menu, brightness))
-        using (Bitmap sub = Render(brightness.DropDown, null))
+        var selected = showColors ? extraDim : brightness;
+        using (Bitmap main = Render(menu, selected))
+        using (Bitmap sub = Render(selected.DropDown, null))
         {
             const int pad = 16;
             // The submenu overlaps the menu's edge slightly, its first item level with the highlighted one.
             int subX = pad + main.Width - 3;
-            int subY = pad + brightness.Bounds.Top - brightness.DropDown.Padding.Top - 1;
+            int subY = pad + selected.Bounds.Top - selected.DropDown.Padding.Top - 1;
             int width = subX + sub.Width + pad, height = Math.Max(pad + main.Height, subY + sub.Height) + pad;
             using (var shot = new Bitmap(width, height))
             {

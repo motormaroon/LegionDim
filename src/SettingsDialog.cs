@@ -15,7 +15,7 @@ internal sealed class SettingsDialog : Form
     private readonly CheckBox startWithWindows, restore, indicator, hotkeyOn, scheduleOn, idleOn;
     private readonly TextBox hotkey;
     private readonly TimeInput from, to;
-    private readonly ComboBox scheduleMode, themeBox;
+    private readonly ComboBox scheduleMode, themeBox, fnSteps;
     private readonly NumericUpDown idleMinutes;
     private string hotkeyText;
 
@@ -62,7 +62,7 @@ internal sealed class SettingsDialog : Form
         page.Controls.Add(startWithWindows);
         var themeRow = Row();
         themeRow.Margin = new Padding(0, 0, 0, 8);
-        themeRow.Controls.Add(new Label { AutoSize = true, Text = "Theme:", Anchor = AnchorStyles.Left, Margin = new Padding(0, 3, 3, 3) });
+        themeRow.Controls.Add(new Label { AutoSize = true, Text = "App theme:", Anchor = AnchorStyles.Left, Margin = new Padding(0, 3, 3, 3) });
         themeBox = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = LogicalToDeviceUnits(120), Anchor = AnchorStyles.Left, AccessibleName = "Theme" };
         themeBox.Items.AddRange(MenuTheme.Names);
         themeBox.SelectedIndex = theme;
@@ -72,7 +72,22 @@ internal sealed class SettingsDialog : Form
         themeNote.Margin = new Padding(0, 0, 0, 10);
         page.Controls.Add(themeNote);
 
-        restore = new CheckBox { AutoSize = true, Text = "Restore the last brightness or Extra Dim mode when LegionDim starts", Checked = s.RestoreAtStartup, Margin = new Padding(0, 0, 0, 4) };
+        var stepRow = Row();
+        stepRow.Controls.Add(new Label { AutoSize = true, Text = "Fn brightness steps:", Anchor = AnchorStyles.Left });
+        fnSteps = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = LogicalToDeviceUnits(200), AccessibleName = "Fn brightness steps" };
+        fnSteps.Items.AddRange(AppSettings.StepNames);
+        stepRow.Controls.Add(fnSteps);
+        page.Controls.Add(stepRow);
+        var stepNote = Note("");
+        fnSteps.SelectedIndexChanged += delegate {
+            stepNote.Text = fnSteps.SelectedIndex == 0 ? "Off, 20%, 70%, 100%."
+                : fnSteps.SelectedIndex == 1 ? "Off, then 20% to 100% in steps of 10%."
+                : "Off to 100% in steps of 10%. Lenovo effects skip 10%.";
+        };
+        fnSteps.SelectedIndex = (int)s.FnSteps;
+        page.Controls.Add(stepNote);
+
+        restore = new CheckBox { AutoSize = true, Text = "Restore lighting at startup (defaults to Orange & Blue at 10%)", Checked = s.RestoreAtStartup, Margin = new Padding(0, 0, 0, 4) };
         indicator = new CheckBox { AutoSize = true, Text = "Show the level on screen when it changes from the keyboard, hotkey or schedule", Checked = s.ShowIndicator, Margin = new Padding(0, 0, 0, 12) };
         page.Controls.Add(restore);
         page.Controls.Add(indicator);
@@ -148,6 +163,7 @@ internal sealed class SettingsDialog : Form
     {
         var s = new AppSettings
         {
+            FnSteps = (AppSettings.Steps)fnSteps.SelectedIndex,
             RestoreAtStartup = restore.Checked,
             ShowIndicator = indicator.Checked,
             HotkeyEnabled = hotkeyOn.Checked,

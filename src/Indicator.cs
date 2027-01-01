@@ -92,6 +92,7 @@ internal sealed class Indicator : Form
 internal sealed class BrightnessFlyout : Form
 {
     private readonly TrackBar slider;
+    private bool showTenPercent;
     private readonly Label value;
     private readonly Button extraDim;
     private readonly Action<int> levelChosen;
@@ -120,8 +121,10 @@ internal sealed class BrightnessFlyout : Form
         slider = new TrackBar { Minimum = 0, Maximum = 9, SmallChange = 1, LargeChange = 1, TickStyle = TickStyle.None, BackColor = theme.Back, Width = LogicalToDeviceUnits(240), Margin = Padding.Empty };
         slider.ValueChanged += delegate
         {
-            value.Text = slider.Value == 0 ? "Off" : ((slider.Value + 1) * 10) + "%";
-            if (!updating) this.levelChosen(slider.Value);
+            int level = slider.Value;
+            if (showTenPercent && level > 0) level = level == 1 ? 10 : level - 1;
+            value.Text = level == 10 ? "10%" : level == 0 ? "Off" : ((level + 1) * 10) + "%";
+            if (!updating) this.levelChosen(level);
         };
         layout.Controls.Add(slider, 0, 1);
         layout.SetColumnSpan(slider, 2);
@@ -136,13 +139,15 @@ internal sealed class BrightnessFlyout : Form
     }
 
     // Shows the keyboard's state without sending it back to the keyboard.
-    internal void ShowState(int level, bool extraDimOn, string extraDimName)
+    internal void ShowState(int level, bool extraDimOn, string extraDimName, bool allowTenPercent)
     {
         updating = true;
         try
         {
-            slider.Value = Math.Max(0, Math.Min(9, level));
-            value.Text = extraDimOn ? extraDimName : (level == 0 ? "Off" : ((level + 1) * 10) + "%");
+            showTenPercent = allowTenPercent;
+            slider.Maximum = showTenPercent ? 10 : 9;
+            slider.Value = level == 10 ? 1 : showTenPercent && level > 0 ? level + 1 : level;
+            value.Text = level == 10 ? "10%" : level == 0 ? "Off" : ((level + 1) * 10) + "%";
         }
         finally { updating = false; }
         extraDim.Text = extraDimOn ? "Turn Extra Dim off" : "Turn " + extraDimName + " on";

@@ -21,11 +21,11 @@ internal sealed class Tray : ApplicationContext
     private readonly RegisteredWaitHandle exitWait;
     private int theme = MenuTheme.Load();
     private readonly ToolStripMenuItem brightnessMenu;
-    private readonly ToolStripMenuItem extraDimMenu;
-    private readonly ToolStripMenuItem extraDimItem;
-    private readonly ToolStripMenuItem extraDimColorItem;
-    private readonly ToolStripMenuItem extraDimLowSpillItem;
-    private readonly ToolStripMenuItem extraDimLowerSpillItem;
+    private readonly ToolStripMenuItem colorMenu = new ToolStripMenuItem("Keyboard color theme");
+    internal static readonly string[] ColorThemes = { "Lenovo effects", "White", "Color Highlights", "Color Highlights, Low Spill", "Color Highlights, Lower Spill", "Orange & Blue" };
+    private const int DefaultColorTheme = 5;
+    private readonly ToolStripMenuItem tenPercentItem = new ToolStripMenuItem("10%");
+    private int colorTheme = Preferences.GetInt("KeyboardColorTheme", DefaultColorTheme, 0, ColorThemes.Length - 1);
     private readonly ToolStripMenuItem[] brightnessItems = new ToolStripMenuItem[10];
     private readonly Control dispatcher = new Control();
     private readonly Thread worker;
@@ -66,7 +66,7 @@ internal sealed class Tray : ApplicationContext
 
     private static string BrightnessLabel(int level)
     {
-        return level == 0 ? "Off" : ((level + 1) * 10) + "%";
+        return level == 10 ? "10%" : level == 0 ? "Off" : ((level + 1) * 10) + "%";
     }
 
     internal Tray(bool tryExtraDim = false, bool tryExtraDimColor = false, int tryExtraDimLowSpill = 0)
@@ -78,7 +78,7 @@ internal sealed class Tray : ApplicationContext
         // Lighting: the hardware levels and the Extra Dim modes, each in its own submenu. Then the
         // Settings window, which holds every option, a Help submenu, and Exit.
         brightnessMenu = new ToolStripMenuItem("Brightness: connecting");
-        brightnessMenu.ToolTipText = "The Fn arrow keys step through Off, 20%, 70% and 100%.";
+        brightnessMenu.ToolTipText = "Set the current keyboard brightness.";
         for (int i = 0; i < brightnessItems.Length; i++)
         {
             int level = i;
@@ -89,22 +89,14 @@ internal sealed class Tray : ApplicationContext
         }
         menu.Items.Add(brightnessMenu);
 
-        extraDimMenu = new ToolStripMenuItem("Extra Dim");
-        extraDimMenu.ToolTipText = "Dimmer than the lowest level. Choose a brightness level to leave it.";
-        extraDimItem = new ToolStripMenuItem("White");
-        extraDimItem.ToolTipText = "Static dim white below the lowest native setting.";
-        extraDimItem.Click += delegate { SelectExtraDim(); };
-        extraDimColorItem = new ToolStripMenuItem("Color");
-        extraDimColorItem.ToolTipText = "Dim white with pink key highlights and a yellow Delete key.";
-        extraDimColorItem.Click += delegate { SelectExtraDim(true); };
-        extraDimLowSpillItem = new ToolStripMenuItem("Color, Low Spill");
-        extraDimLowSpillItem.ToolTipText = "Dimmer white keys with the same stronger pink and yellow highlights.";
-        extraDimLowSpillItem.Click += delegate { SelectExtraDim(true, 1); };
-        extraDimLowerSpillItem = new ToolStripMenuItem("Color, Lower Spill");
-        extraDimLowerSpillItem.ToolTipText = "Even dimmer white keys, retaining the same strong pink and yellow highlights.";
-        extraDimLowerSpillItem.Click += delegate { SelectExtraDim(true, 2); };
-        extraDimMenu.DropDownItems.AddRange(new ToolStripItem[] { extraDimItem, extraDimColorItem, extraDimLowSpillItem, extraDimLowerSpillItem });
-        menu.Items.Add(extraDimMenu);
+        tenPercentItem.Click += delegate { SelectBrightness(10); };
+        brightnessMenu.DropDownItems.Insert(1, tenPercentItem);
+        for (int i = 0; i < ColorThemes.Length; i++)
+        {
+            int choice = i;
+            colorMenu.DropDownItems.Add(ColorThemes[i].Replace("&", "&&"), null, delegate { SelectColorTheme(choice); });
+        }
+        menu.Items.Add(colorMenu);
         menu.Opening += delegate { RefreshBrightness(); };
         RefreshBrightness();
         menu.Items.Add(new ToolStripSeparator());
@@ -158,21 +150,20 @@ internal sealed class Tray : ApplicationContext
         lock (activeLock)
         {
             brightnessMenu.Enabled = active != null && currentLevel >= 0;
-            extraDimMenu.Enabled = brightnessMenu.Enabled;
-            string extraName = extraDimLowSpillLevel == 2 ? "Extra Dim (Color, Lower Spill)" : (extraDimLowSpillLevel == 1 ? "Extra Dim (Color, Low Spill)" : (extraDimColorActive ? "Extra Dim (Color)" : "Extra Dim (White)"));
-            // Each submenu's title shows the current state when it is the one in use.
-            brightnessMenu.Text = !brightnessMenu.Enabled ? "Brightness: unavailable" : extraDimActive ? "Brightness" : "Brightness: " + BrightnessLabel(currentLevel);
-            extraDimMenu.Text = brightnessMenu.Enabled && extraDimActive ? "Extra Dim: " + extraName.Substring("Extra Dim (".Length).TrimEnd(')') : "Extra Dim";
-            extraDimItem.Checked = brightnessMenu.Enabled && extraDimActive && !extraDimColorActive;
-            extraDimColorItem.Checked = brightnessMenu.Enabled && extraDimActive && extraDimColorActive && extraDimLowSpillLevel == 0;
-            extraDimLowSpillItem.Checked = brightnessMenu.Enabled && extraDimActive && extraDimLowSpillLevel == 1;
-            extraDimLowerSpillItem.Checked = brightnessMenu.Enabled && extraDimActive && extraDimLowSpillLevel == 2;
+            colorMenu.Enabled = brightnessMenu.Enabled;
+            for (int i = 0; i < ColorThemes.Length; i++)
+                ((ToolStripMenuItem)colorMenu.DropDownItems[i]).Checked = i == colorTheme;
+            tenPercentItem.Visible = colorTheme != 0;
+            tenPercentItem.Checked = brightnessMenu.Enabled && extraDimActive;
+            string extraName = "10%";
+            brightnessMenu.Text = brightnessMenu.Enabled ? "Brightness: " +
+                (extraDimActive ? extraName : BrightnessLabel(currentLevel)) : "Brightness: unavailable";
             for (int i = 0; i < brightnessItems.Length; i++)
                 brightnessItems[i].Checked = brightnessMenu.Enabled && !extraDimActive && i == currentLevel;
             if (icon != null && brightnessMenu.Enabled)
                 icon.Text = "LegionDim: " + (extraDimActive ? extraName : BrightnessLabel(currentLevel)) + (idleOff ? " (idle)" : "");
             if (flyout != null && !flyout.IsDisposed && brightnessMenu.Enabled)
-                flyout.ShowState(extraDimActive ? beforeExtraDim : currentLevel, extraDimActive, extraDimActive ? extraName : ExtraDim.Names[lastVariant]);
+                flyout.ShowState(extraDimActive ? 10 : currentLevel, extraDimActive, ExtraDim.Names[lastVariant], colorTheme != 0 || extraDimActive);
         }
     }
 
@@ -192,8 +183,7 @@ internal sealed class Tray : ApplicationContext
             lock (activeLock)
             {
                 if (active == null) throw new IOException("Keyboard is not connected. Please try again when it reconnects.");
-                RestoreExtraDimLocked();
-                WriteBrightnessLocked(level);
+                ApplyBrightnessLocked(level);
                 LegionDim.Log((user ? "Tray brightness: " : "Schedule brightness: ") + BrightnessLabel(level));
                 RememberLocked(user);
             }
@@ -225,7 +215,7 @@ internal sealed class Tray : ApplicationContext
                 WriteBrightnessLocked(1);
                 if (user) lastVariant = ExtraDim.Of(colored, lowSpill);
                 RememberLocked(user);
-                LegionDim.Log(colored ? (lowSpill == 2 ? "Extra Dim (Color, Lower Spill): white base 32" : (lowSpill == 1 ? "Extra Dim (Color, Low Spill): white base 48" : "Extra Dim (Color): white base 64")) + ", ten pink keys and yellow Delete at up to 96; native level 1" : "Extra Dim (White): static RGB 64/64/64 at native level 1");
+                LegionDim.Log(ExtraDim.Names[ExtraDim.Of(colored, lowSpill)] + "; native level 1");
             }
         }
         catch (Exception e)
@@ -285,21 +275,43 @@ internal sealed class Tray : ApplicationContext
         idleOff = false; // a key changed the level: that is the user's choice now
         if (extraDimActive)
         {
-            RestoreExtraDimLocked();
             int normal = kind == 3 ? 0 : 1;
             currentLevel = reported;
-            if (reported != normal) WriteBrightnessLocked(normal);
+            ApplyBrightnessLocked(normal);
             RememberLocked(true);
             NotifyBrightness();
             OnUi(delegate { ShowIndicator(); });
             return;
         }
-        int target = LegionDim.Map(currentLevel, kind, reported);
+        var steps = settings.FnSteps;
+        if (colorTheme != 0 && steps == AppSettings.Steps.FineExtraDim &&
+            ((currentLevel == 0 && kind == 2 && reported > 0) || (currentLevel == 1 && kind == 3)))
+        {
+            int previous = currentLevel;
+            currentLevel = reported;
+            try
+            {
+                BeginVariantLocked(previous, colorTheme - 1);
+                RememberLocked(true);
+                NotifyBrightness();
+                OnUi(delegate { ShowIndicator(); });
+                return;
+            }
+            catch (Exception e)
+            {
+                LegionDim.Log("Fn Extra Dim unavailable, using native step: " + e.Message);
+                RestoreExtraDimLocked();
+                currentLevel = previous;
+            }
+        }
+        int target = LegionDim.Map(currentLevel, kind, reported, steps);
         if (reported == currentLevel && target == currentLevel) return;
+        bool changed = currentLevel != target;
         LegionDim.Log("Event=" + kind + " previous=" + currentLevel + " firmware=" + reported + " target=" + target);
         // The reported level is already on the device, including if a correction fails.
         currentLevel = reported;
-        if (target != reported) WriteBrightnessLocked(target);
+        if (changed || currentLevel != target || (colorTheme != 0 && !active.HasExtraDimControl && target > 0) ||
+            (target == 0 && active.HasExtraDimControl)) ApplyBrightnessLocked(target);
         RememberLocked(true);
         NotifyBrightness();
         OnUi(delegate { ShowIndicator(); });
@@ -323,6 +335,16 @@ internal sealed class Tray : ApplicationContext
         catch (Exception e) { LegionDim.Log("Cannot save the last level: " + e.Message); }
     }
 
+    private void BeginVariantLocked(int restoreLevel, int variant)
+    {
+        beforeExtraDim = restoreLevel;
+        active.BeginExtraDim(restoreLevel, ExtraDim.Colored(variant), ExtraDim.Spill(variant));
+        extraDimActive = true;
+        extraDimColorActive = ExtraDim.Colored(variant);
+        extraDimLowSpillLevel = ExtraDim.Spill(variant);
+        WriteBrightnessLocked(1);
+    }
+
     // Puts the wanted state back on the keyboard, reading what is there first.
     private void ApplyWantLocked()
     {
@@ -330,24 +352,23 @@ internal sealed class Tray : ApplicationContext
         currentLevel = active.GetBrightness();
         if (wantVariant >= 0)
         {
-            beforeExtraDim = wantLevel;
-            active.BeginExtraDim(beforeExtraDim, ExtraDim.Colored(wantVariant), ExtraDim.Spill(wantVariant));
-            extraDimActive = true;
-            extraDimColorActive = ExtraDim.Colored(wantVariant);
-            extraDimLowSpillLevel = ExtraDim.Spill(wantVariant);
-            WriteBrightnessLocked(1);
+            BeginVariantLocked(wantLevel, wantVariant);
         }
         else
         {
-            if (extraDimActive || active.HasExtraDimControl) RestoreExtraDimLocked();
-            if (currentLevel != wantLevel) WriteBrightnessLocked(wantLevel);
+            ApplyBrightnessLocked(wantLevel);
         }
     }
 
     private void LoadSavedWant()
     {
         int level = Preferences.GetInt("LastLevel", -1, 0, 9);
-        if (level < 0) return;
+        if (level < 0)
+        {
+            wantLevel = 1;
+            wantVariant = colorTheme - 1;
+            return;
+        }
         wantLevel = level;
         wantVariant = Array.IndexOf(ExtraDim.Keys, Preferences.Get("LastMode") ?? "");
     }
@@ -357,7 +378,7 @@ internal sealed class Tray : ApplicationContext
         lock (activeLock)
         {
             if (active == null || currentLevel < 0) return null;
-            return extraDimActive ? ExtraDim.Names[ExtraDim.Of(extraDimColorActive, extraDimLowSpillLevel)] : BrightnessLabel(currentLevel);
+            return extraDimActive ? "10%" : BrightnessLabel(currentLevel);
         }
     }
 
@@ -415,10 +436,54 @@ internal sealed class Tray : ApplicationContext
         return problem;
     }
 
+    private void SelectColorTheme(int choice)
+    {
+        lock (activeLock)
+        {
+            if (active == null) return;
+            int previous = colorTheme;
+            int level = extraDimActive ? 10 : currentLevel;
+            try
+            {
+                colorTheme = choice;
+                ApplyBrightnessLocked(level == 10 && choice == 0 ? 1 : level);
+                Preferences.Set("KeyboardColorTheme", choice.ToString());
+                if (choice != 0) lastVariant = choice - 1;
+                RememberLocked(true);
+            }
+            catch (Exception e)
+            {
+                colorTheme = previous;
+                try { ApplyBrightnessLocked(level); }
+                catch (Exception restoreError) { LegionDim.Log("Theme rollback: " + restoreError.Message); }
+                LegionDim.Log("Cannot apply keyboard color theme: " + e.Message);
+            }
+        }
+        RefreshBrightness();
+    }
+
+    private void ApplyBrightnessLocked(int level)
+    {
+        if (level == 10)
+        {
+            if (colorTheme == 0) return;
+            BeginVariantLocked(extraDimActive ? beforeExtraDim : currentLevel, colorTheme - 1);
+            return;
+        }
+        if (colorTheme == 0 || level == 0) RestoreExtraDimLocked();
+        else
+        {
+            int variant = colorTheme - 1;
+            active.BeginExtraDim(level, ExtraDim.Colored(variant), ExtraDim.Spill(variant), true);
+            extraDimActive = false;
+        }
+        if (currentLevel != level) WriteBrightnessLocked(level);
+    }
+
     // From the Settings dialog after it saved.
     private void ApplySettings(AppSettings updated)
     {
-        settings = updated;
+        lock (activeLock) settings = updated;
         string problem = RegisterHotkey();
         if (problem != null) MessageBox.Show("The hotkey is not active.\r\n\r\n" + problem, "LegionDim settings", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         scheduleInside = null; // evaluate the new times now, as if just started
@@ -677,10 +742,11 @@ internal sealed class Tray : ApplicationContext
                             firstConnect = false;
                             if (!startExtraDim && settings.RestoreAtStartup) LoadSavedWant();
                         }
-                        if (!startExtraDim && wantLevel >= 0)
+                        if (!startExtraDim)
                         {
                             try
                             {
+                                if (wantLevel < 0) wantLevel = currentLevel;
                                 ApplyWantLocked();
                                 LegionDim.Log("Restored " + (wantVariant >= 0 ? ExtraDim.Names[wantVariant] : "level " + wantLevel));
                             }
@@ -755,6 +821,7 @@ internal sealed class Tray : ApplicationContext
                 try
                 {
                     if (extraDimActive) { RestoreExtraDimLocked(); WriteBrightnessLocked(beforeExtraDim); }
+                    else if (active.HasExtraDimControl) RestoreExtraDimLocked();
                     else if (idleOff && wantLevel >= 0) WriteBrightnessLocked(wantLevel);
                 }
                 catch (Exception e) { LegionDim.Log("Extra dim restore on exit failed; will retry at startup: " + e.Message); }
