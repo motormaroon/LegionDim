@@ -9,7 +9,7 @@ A small Windows tray app for the Spectrum keyboard backlight on the Lenovo Legio
 | ![LegionDim icon at app and tray sizes on a dark background](docs/icon-dark.png) | ![LegionDim icon at app and tray sizes on a light background](docs/icon-light.png) |
 | ![Tray menu with the Brightness submenu open, Dark theme](docs/menu-dark.png) | ![Tray menu with the Brightness submenu open, Light theme](docs/menu-light.png) |
 | ![Keyboard color theme menu, Dark theme](docs/colors-dark.png) | ![Keyboard color theme menu, Light theme](docs/colors-light.png) |
-| ![Brightness flyout with a slider and an Extra Dim button, Dark theme](docs/flyout-dark.png) | ![Brightness flyout, Light theme](docs/flyout-light.png) |
+| ![Brightness flyout with a slider and a 10% button, Dark theme](docs/flyout-dark.png) | ![Brightness flyout, Light theme](docs/flyout-light.png) |
 | ![On-screen indicator showing 70%, Dark theme](docs/indicator-dark.png) | ![On-screen indicator, Light theme](docs/indicator-light.png) |
 
 The first row shows the icon at 128, 64, 32, 24, 20 and 16 px. Windows uses 16–32 px in the tray, depending on display scaling. The remaining rows show the Brightness and Keyboard color theme tray menus, the flyout that a left-click opens, and the on-screen indicator. The menu follows Windows' light or dark mode unless you pick one under **App theme** in Settings.
@@ -17,11 +17,11 @@ The first row shows the icon at 128, 64, 32, 24, 20 and 16 px. Windows uses 16�
 ## Features
 
 - **Better Fn steps:** Fn+Up/Down use 10% steps by default. Settings also offers Classic and native levels.
-- **Brightness menu and flyout:** Off through 100% in 10% steps. Lenovo effects skip 10%. Right-click the tray icon for the menu, or left-click it for a slider that the mouse wheel moves.
-- **Keyboard color themes:** Lenovo effects, White, Color Highlights, two Low Spill variants, and Orange & Blue.
+- **Brightness menu and flyout:** Off through 100% in 10% steps. Lenovo presets skip 10%. Right-click the tray icon for the menu, or left-click it for a slider that the mouse wheel moves.
+- **Keyboard color themes:** Lenovo presets, White, Pink & White, and Orange & Blue.
 - **Startup lighting:** Orange & Blue at 10% on first run. LegionDim restores the last brightness and theme you chose on later runs.
-- **Hotkey:** Ctrl+Alt+D turns Extra Dim on and off (you can change it).
-- **Evening schedule:** optionally switch to an Extra Dim mode between two times each day.
+- **Hotkey:** Ctrl+Alt+D toggles 10% with the current static theme (you can change the shortcut).
+- **Evening schedule:** optionally switch to a keyboard theme and brightness between two times each day.
 - **Idle off:** optionally turn the backlight off after some minutes without input, and back on at the next key or mouse movement.
 - **On-screen indicator** when the level changes from the Fn keys, hotkey or schedule. It makes no sound and leaves nothing in the notification centre.
 - **Start with Windows:** optional; no admin rights needed.
@@ -78,12 +78,12 @@ Choose **Fn brightness steps** in Settings. Fn+Up moves right and Fn+Down moves 
 | Fine (native levels) | Off ↔ 20% ↔ 30% ↔ … ↔ 100% |
 | 10% steps (default) | Off ↔ 10% ↔ 20% ↔ 30% ↔ … ↔ 100% |
 
-Choose **Keyboard color theme** from the tray menu to set the key colors independently. Static themes support a synthetic 10% level. Lenovo effects skip from Off to 20% because the keyboard has no native 10% level.
+Choose **Keyboard color theme** from the tray menu to set the key colors independently. Static themes support a synthetic 10% level. Lenovo presets skip from Off to 20% because the keyboard has no native 10% level.
 If you've picked another level from the menu, the next Fn press moves to the nearest step in that direction.
 
 ### Flyout
 
-Left-click the tray icon for a small window with a brightness slider. Drag it, use the arrow keys, or scroll the mouse wheel over it. Its button turns Extra Dim on (the variant you used last) or off. Click anywhere else, or press Esc, to close it.
+Left-click the tray icon for a small window with a brightness slider. Drag it, use the arrow keys, or scroll the mouse wheel over it. For static themes, its button switches to 10% or restores the previous brightness. Click anywhere else, or press Esc, to close it.
 
 (Windows doesn't send mouse-wheel events to tray icons themselves, so scrolling works in the flyout rather than directly on the icon.)
 
@@ -91,8 +91,8 @@ Left-click the tray icon for a small window with a brightness slider. Drag it, u
 
 | Item | What it does |
 |---|---|
-| **Brightness ▸** | Off through 100% in 10% steps. Lenovo effects skip 10%. The title shows the current level. Greyed out while the keyboard is disconnected. |
-| **Keyboard color theme ▸** | Lenovo effects, White, Color Highlights, two Low Spill variants, and Orange & Blue. Orange & Blue uses the captured Lenovo preset's static key colors and supports 10%. |
+| **Brightness ▸** | Off through 100% in 10% steps. Lenovo presets skip 10%. The title shows the current level. Greyed out while the keyboard is disconnected. |
+| **Keyboard color theme ▸** | Lenovo presets, White, Pink & White, and Orange & Blue. Choose Lenovo presets to cycle the built-in lighting with Fn+Space. Orange & Blue uses the captured Lenovo preset's static key colors and supports 10%. |
 | **Settings…** | Opens the Settings window, which holds every option. See below. |
 | **Help ▸ Check for updates** | Looks for a newer version on GitHub. See below. |
 | **Help ▸ Open log** | Opens `LegionDim.log` in Notepad. |
@@ -106,12 +106,12 @@ These set the keyboard to its lowest native brightness and replace colors and ef
 | Mode | Ordinary keys and chassis | Highlights |
 |---|---|---|
 | Extra Dim (White) | white `64/64/64` | none |
-| Extra Dim (Color) | white `64/64/64` | pink `96/24/60`: F1, Tab, W, A, S, D, Fn, Backspace, Enter, PrtSc<br>yellow `96/84/0`: Delete |
-| Color, Low Spill | white `48/48/48` | same as Color |
-| Color, Lower Spill | white `32/32/32` | same as Color |
+| Pink & White (Standard) | white `64/64/64` | pink `96/24/60`: F1, Tab, W, A, S, D, Fn, Backspace, Enter, PrtSc<br>yellow `96/84/0`: Delete |
+| Pink & White (Dimmer) | white `48/48/48` | same as Pink & White (Standard) |
+| Pink & White (Dimmest) | white `32/32/32` | same as Pink & White (Standard) |
 | Orange & Blue | blue | orange on F1, Tab, W, A, S, D, Fn, Backspace, Enter and PrtSc, and yellow on Delete |
 
-Values are RGB commands, not measured light output. The Low Spill modes reduce the glow around ordinary keys, which also makes their legends dimmer.
+Values are RGB commands, not measured light output. The Dimmer and Dimmest background settings reduce the glow around ordinary keys, which also makes their legends dimmer. They replace the separate Low Spill and Lower Spill themes.
 
 To leave Extra Dim, do one of these:
 
@@ -132,8 +132,9 @@ If LegionDim is interrupted while Extra Dim is on, it restores normal lighting t
 | **App theme** | Dark, Light, or System (the default), which follows Windows' light/dark mode. Applies to the menu, flyout, indicator and windows. |
 | **Restore lighting at startup** | On by default. Starts at 10% with Orange & Blue until you choose your own lighting. On later starts, LegionDim restores your saved choice. Levels set by the schedule or idle off aren't remembered as your choice. |
 | **Show the level on screen** | On by default. Shows the indicator for about 1.5 s when the Fn keys, the hotkey or the schedule change the level. Changes from the menu or flyout don't show it. |
+| **Pink & White background** | Standard, Dimmer, or Dimmest. Changes the ordinary white keys while keeping the pink and yellow accents. |
 | **Hotkey** | On by default, Ctrl+Alt+D. Click the box and press a new combination; it needs Ctrl or Alt. If another program already uses it, LegionDim tells you and leaves it unregistered. |
-| **Every day, switch to** | Off by default. Switches to the chosen Extra Dim mode at the start time, and back to your previous level at the end time, unless you changed it yourself in between. If LegionDim starts inside the time window, it switches straight away. |
+| **Every day, switch to** | Off by default. Switches to the chosen keyboard theme and brightness at the start time, and restores your previous lighting at the end time, unless you changed it yourself in between. If LegionDim starts inside the time window, it switches straight away. |
 | **Turn the backlight off after N minutes** | Off by default. Uses Windows' last-input time, so it counts any keyboard or mouse input. The next input restores the level or Extra Dim mode from before. |
 
 After the laptop wakes from sleep, LegionDim waits a few seconds and puts back the level or Extra Dim mode that was on. It does the same if the keyboard disconnects and reconnects.

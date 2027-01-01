@@ -22,10 +22,12 @@ internal sealed class Tray : ApplicationContext
     private int theme = MenuTheme.Load();
     private readonly ToolStripMenuItem brightnessMenu;
     private readonly ToolStripMenuItem colorMenu = new ToolStripMenuItem("Keyboard color theme");
-    internal static readonly string[] ColorThemes = { "Lenovo effects", "White", "Color Highlights", "Color Highlights, Low Spill", "Color Highlights, Lower Spill", "Orange & Blue" };
-    private const int DefaultColorTheme = 5;
+    internal static readonly string[] ColorThemes = AppSettings.ColorThemes;
     private readonly ToolStripMenuItem tenPercentItem = new ToolStripMenuItem("10%");
-    private int colorTheme = Preferences.GetInt("KeyboardColorTheme", DefaultColorTheme, 0, ColorThemes.Length - 1);
+    private int colorTheme = AppSettings.ThemeIndex(Preferences.GetInt("KeyboardColorTheme", 5, 0, 5));
+    private int EffectiveTheme { get { return scheduleApplied ? settings.ScheduleTheme : colorTheme; } }
+    private int ThemeVariant { get { return settings.VariantFor(EffectiveTheme); } }
+    private int schedulePreviousLevel = -1, schedulePreviousVariant = -1;
     private readonly ToolStripMenuItem[] brightnessItems = new ToolStripMenuItem[10];
     private readonly Control dispatcher = new Control();
     private readonly Thread worker;
@@ -152,8 +154,8 @@ internal sealed class Tray : ApplicationContext
             brightnessMenu.Enabled = active != null && currentLevel >= 0;
             colorMenu.Enabled = brightnessMenu.Enabled;
             for (int i = 0; i < ColorThemes.Length; i++)
-                ((ToolStripMenuItem)colorMenu.DropDownItems[i]).Checked = i == colorTheme;
-            tenPercentItem.Visible = colorTheme != 0;
+                ((ToolStripMenuItem)colorMenu.DropDownItems[i]).Checked = i == EffectiveTheme;
+            tenPercentItem.Visible = EffectiveTheme != 0;
             tenPercentItem.Checked = brightnessMenu.Enabled && extraDimActive;
             string extraName = "10%";
             brightnessMenu.Text = brightnessMenu.Enabled ? "Brightness: " +
@@ -163,7 +165,7 @@ internal sealed class Tray : ApplicationContext
             if (icon != null && brightnessMenu.Enabled)
                 icon.Text = "LegionDim: " + (extraDimActive ? extraName : BrightnessLabel(currentLevel)) + (idleOff ? " (idle)" : "");
             if (flyout != null && !flyout.IsDisposed && brightnessMenu.Enabled)
-                flyout.ShowState(extraDimActive ? 10 : currentLevel, extraDimActive, ExtraDim.Names[lastVariant], colorTheme != 0 || extraDimActive);
+                flyout.ShowState(extraDimActive ? 10 : currentLevel, extraDimActive, EffectiveTheme != 0 || extraDimActive);
         }
     }
 
@@ -183,6 +185,7 @@ internal sealed class Tray : ApplicationContext
             lock (activeLock)
             {
                 if (active == null) throw new IOException("Keyboard is not connected. Please try again when it reconnects.");
+                if (user) scheduleApplied = false;
                 ApplyBrightnessLocked(level);
                 LegionDim.Log((user ? "Tray brightness: " : "Schedule brightness: ") + BrightnessLabel(level));
                 RememberLocked(user);
@@ -273,6 +276,8 @@ internal sealed class Tray : ApplicationContext
             }
         }
         idleOff = false; // a key changed the level: that is the user's choice now
+        bool wasScheduled = scheduleApplied;
+        scheduleApplied = false;
         if (extraDimActive)
         {
             int normal = kind == 3 ? 0 : 1;
@@ -284,14 +289,14 @@ internal sealed class Tray : ApplicationContext
             return;
         }
         var steps = settings.FnSteps;
-        if (colorTheme != 0 && steps == AppSettings.Steps.FineExtraDim &&
+        if (EffectiveTheme != 0 && steps == AppSettings.Steps.FineExtraDim &&
             ((currentLevel == 0 && kind == 2 && reported > 0) || (currentLevel == 1 && kind == 3)))
         {
             int previous = currentLevel;
             currentLevel = reported;
             try
             {
-                BeginVariantLocked(previous, colorTheme - 1);
+                BeginVariantLocked(previous, ThemeVariant);
                 RememberLocked(true);
                 NotifyBrightness();
                 OnUi(delegate { ShowIndicator(); });
@@ -305,12 +310,12 @@ internal sealed class Tray : ApplicationContext
             }
         }
         int target = LegionDim.Map(currentLevel, kind, reported, steps);
-        if (reported == currentLevel && target == currentLevel) return;
+        if (reported == currentLevel && target == currentLevel && !wasScheduled) return;
         bool changed = currentLevel != target;
         LegionDim.Log("Event=" + kind + " previous=" + currentLevel + " firmware=" + reported + " target=" + target);
         // The reported level is already on the device, including if a correction fails.
         currentLevel = reported;
-        if (changed || currentLevel != target || (colorTheme != 0 && !active.HasExtraDimControl && target > 0) ||
+        if (wasScheduled || changed || currentLevel != target || (EffectiveTheme != 0 && !active.HasExtraDimControl && target > 0) ||
             (target == 0 && active.HasExtraDimControl)) ApplyBrightnessLocked(target);
         RememberLocked(true);
         NotifyBrightness();
@@ -366,11 +371,12 @@ internal sealed class Tray : ApplicationContext
         if (level < 0)
         {
             wantLevel = 1;
-            wantVariant = colorTheme - 1;
+            wantVariant = ThemeVariant;
             return;
         }
         wantLevel = level;
         wantVariant = Array.IndexOf(ExtraDim.Keys, Preferences.Get("LastMode") ?? "");
+        if (wantVariant >= 1 && wantVariant <= 3) wantVariant = settings.VariantFor(2);
     }
 
     private string StateText()
@@ -421,7 +427,7 @@ internal sealed class Tray : ApplicationContext
             before = beforeExtraDim;
         }
         if (on) SelectBrightness(before);
-        else SelectExtraDim(ExtraDim.Colored(lastVariant), ExtraDim.Spill(lastVariant));
+        else if (colorTheme != 0) SelectBrightness(10);
         if (flyout == null) ShowIndicator();
     }
 
@@ -432,7 +438,7 @@ internal sealed class Tray : ApplicationContext
         if (!settings.HotkeyEnabled) return null;
         string problem = hotkey.Register(settings.Hotkey);
         if (problem != null) LegionDim.Log("Hotkey not registered: " + problem);
-        else LegionDim.Log("Hotkey " + settings.Hotkey + " toggles Extra Dim");
+        else LegionDim.Log("Hotkey " + settings.Hotkey + " toggles 10% brightness");
         return problem;
     }
 
@@ -445,10 +451,12 @@ internal sealed class Tray : ApplicationContext
             int level = extraDimActive ? 10 : currentLevel;
             try
             {
+                scheduleApplied = false;
                 colorTheme = choice;
                 ApplyBrightnessLocked(level == 10 && choice == 0 ? 1 : level);
-                Preferences.Set("KeyboardColorTheme", choice.ToString());
-                if (choice != 0) lastVariant = choice - 1;
+                Preferences.Set("BackgroundBrightness", settings.BackgroundBrightness.ToString());
+                Preferences.Set("KeyboardColorTheme", AppSettings.LegacyTheme(choice).ToString());
+                if (choice != 0) lastVariant = ThemeVariant;
                 RememberLocked(true);
             }
             catch (Exception e)
@@ -466,14 +474,14 @@ internal sealed class Tray : ApplicationContext
     {
         if (level == 10)
         {
-            if (colorTheme == 0) return;
-            BeginVariantLocked(extraDimActive ? beforeExtraDim : currentLevel, colorTheme - 1);
+            if (EffectiveTheme == 0) return;
+            BeginVariantLocked(extraDimActive ? beforeExtraDim : currentLevel, ThemeVariant);
             return;
         }
-        if (colorTheme == 0 || level == 0) RestoreExtraDimLocked();
+        if (EffectiveTheme == 0 || level == 0) RestoreExtraDimLocked();
         else
         {
-            int variant = colorTheme - 1;
+            int variant = ThemeVariant;
             active.BeginExtraDim(level, ExtraDim.Colored(variant), ExtraDim.Spill(variant), true);
             extraDimActive = false;
         }
@@ -483,7 +491,20 @@ internal sealed class Tray : ApplicationContext
     // From the Settings dialog after it saved.
     private void ApplySettings(AppSettings updated)
     {
-        lock (activeLock) settings = updated;
+        lock (activeLock)
+        {
+            bool backgroundChanged = settings.BackgroundBrightness != updated.BackgroundBrightness;
+            settings = updated;
+            if (backgroundChanged && active != null && EffectiveTheme == 2 && !idleOff)
+            {
+                try
+                {
+                    ApplyBrightnessLocked(extraDimActive ? 10 : currentLevel);
+                    RememberLocked(!scheduleApplied);
+                }
+                catch (Exception e) { LegionDim.Log("Cannot update highlight background: " + e.Message); }
+            }
+        }
         string problem = RegisterHotkey();
         if (problem != null) MessageBox.Show("The hotkey is not active.\r\n\r\n" + problem, "LegionDim settings", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         scheduleInside = null; // evaluate the new times now, as if just started
@@ -498,32 +519,49 @@ internal sealed class Tray : ApplicationContext
     private void EvaluateSchedule()
     {
         if (stopping) return;
-        lock (activeLock) { if (active == null || currentLevel < 0) return; }
-        if (!settings.ScheduleEnabled) { scheduleInside = null; scheduleApplied = false; return; }
-        bool inside = AppSettings.InWindow(DateTime.Now.TimeOfDay, settings.ScheduleStart, settings.ScheduleEnd);
-        if (scheduleInside.HasValue && scheduleInside.Value == inside) return;
-        bool first = !scheduleInside.HasValue;
-        scheduleInside = inside;
-        int variant = settings.ScheduleVariant;
-        if (inside)
+        lock (activeLock)
         {
-            bool alreadyOn;
-            lock (activeLock) alreadyOn = extraDimActive && ExtraDim.Of(extraDimColorActive, extraDimLowSpillLevel) == variant;
-            if (alreadyOn) return;
-            LegionDim.Log("Schedule: " + ExtraDim.Names[variant] + " until " + Preferences.FormatTime(settings.ScheduleEnd));
-            SelectExtraDim(ExtraDim.Colored(variant), ExtraDim.Spill(variant), false);
-            scheduleApplied = true;
-            ShowIndicator(" (schedule)");
+            if (active == null || currentLevel < 0) return;
+            bool inside = settings.ScheduleEnabled &&
+                AppSettings.InWindow(DateTime.Now.TimeOfDay, settings.ScheduleStart, settings.ScheduleEnd);
+            if (scheduleInside.HasValue && scheduleInside.Value == inside) return;
+            scheduleInside = inside;
+            if (!inside && !scheduleApplied) return;
+            try
+            {
+                if (inside)
+                {
+                    if (!scheduleApplied)
+                    {
+                        if (wantLevel < 0) RememberLocked(false);
+                        schedulePreviousLevel = wantLevel;
+                        schedulePreviousVariant = wantVariant;
+                    }
+                    scheduleApplied = true;
+                    int percent = settings.SchedulePercent;
+                    ApplyBrightnessLocked(percent == 10 ? 10 : percent / 10 - 1);
+                    RememberLocked(false);
+                }
+                else
+                {
+                    scheduleApplied = false;
+                    wantLevel = schedulePreviousLevel;
+                    wantVariant = schedulePreviousVariant;
+                    ApplyWantLocked();
+                }
+            }
+            catch (Exception e)
+            {
+                scheduleApplied = false;
+                wantLevel = schedulePreviousLevel;
+                wantVariant = schedulePreviousVariant;
+                LegionDim.Log("Cannot change scheduled lighting: " + e.Message);
+                try { ApplyWantLocked(); }
+                catch (Exception restoreError) { LegionDim.Log("Cannot restore previous lighting: " + restoreError.Message); }
+            }
         }
-        else if (!first && scheduleApplied)
-        {
-            int before;
-            lock (activeLock) before = beforeExtraDim;
-            LegionDim.Log("Schedule ended");
-            SelectBrightness(before, false);
-            scheduleApplied = false;
-            ShowIndicator(" (schedule)");
-        }
+        RefreshBrightness();
+        ShowIndicator(" (schedule)");
     }
 
     [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]

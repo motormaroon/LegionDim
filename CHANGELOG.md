@@ -1,10 +1,15 @@
 # Changelog
 
+## 1.3.1
+
+- The tray now shows **Lenovo presets**, **White**, **Pink & White**, and **Orange & Blue**. Saved Low Spill and Lower Spill choices carry over to the **Dimmer** and **Dimmest** background settings for Pink & White.
+- The hotkey and flyout toggle 10% with the selected static theme. The evening schedule lets you choose its theme and brightness separately.
+
 ## 1.3.0
 
 - Separate **Brightness** and **Keyboard color theme** menus. Static themes keep their colors as you change brightness.
 - **Orange & Blue** starts at 10% when there is no saved lighting choice. LegionDim restores the last chosen lighting on subsequent starts.
-- **Fn+Up/Down** use 10% steps by default. Lenovo effects skip 10%. Classic and Fine (native levels) are available in Settings.
+- **Fn+Up/Down** use 10% steps by default. Lenovo presets skip 10%. Classic and Fine (native levels) are available in Settings.
 
 ## 1.2.1
 

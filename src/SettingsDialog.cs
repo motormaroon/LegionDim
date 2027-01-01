@@ -15,7 +15,7 @@ internal sealed class SettingsDialog : Form
     private readonly CheckBox startWithWindows, restore, indicator, hotkeyOn, scheduleOn, idleOn;
     private readonly TextBox hotkey;
     private readonly TimeInput from, to;
-    private readonly ComboBox scheduleMode, themeBox, fnSteps;
+    private readonly ComboBox scheduleMode, themeBox, fnSteps, backgroundBrightness, scheduleBrightness;
     private readonly NumericUpDown idleMinutes;
     private string hotkeyText;
 
@@ -82,18 +82,27 @@ internal sealed class SettingsDialog : Form
         fnSteps.SelectedIndexChanged += delegate {
             stepNote.Text = fnSteps.SelectedIndex == 0 ? "Off, 20%, 70%, 100%."
                 : fnSteps.SelectedIndex == 1 ? "Off, then 20% to 100% in steps of 10%."
-                : "Off to 100% in steps of 10%. Lenovo effects skip 10%.";
+                : "Off to 100% in steps of 10%. Lenovo presets skip 10%.";
         };
         fnSteps.SelectedIndex = (int)s.FnSteps;
         page.Controls.Add(stepNote);
 
-        restore = new CheckBox { AutoSize = true, Text = "Restore lighting at startup (defaults to Orange & Blue at 10%)", Checked = s.RestoreAtStartup, Margin = new Padding(0, 0, 0, 4) };
+        var backgroundRow = Row();
+        backgroundRow.Controls.Add(new Label { AutoSize = true, Text = "Pink && White background:", Anchor = AnchorStyles.Left });
+        backgroundBrightness = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = LogicalToDeviceUnits(120), AccessibleName = "Pink & White background" };
+        backgroundBrightness.Items.AddRange(AppSettings.BackgroundNames);
+        backgroundBrightness.SelectedIndex = s.BackgroundBrightness;
+        backgroundRow.Controls.Add(backgroundBrightness);
+        page.Controls.Add(backgroundRow);
+        page.Controls.Add(Note("Dims the ordinary keys while keeping the pink and yellow highlights."));
+
+        restore = new CheckBox { AutoSize = true, Text = "Restore lighting at startup (defaults to Orange && Blue at 10%)", Checked = s.RestoreAtStartup, Margin = new Padding(0, 0, 0, 4) };
         indicator = new CheckBox { AutoSize = true, Text = "Show the level on screen when it changes from the keyboard, hotkey or schedule", Checked = s.ShowIndicator, Margin = new Padding(0, 0, 0, 12) };
         page.Controls.Add(restore);
         page.Controls.Add(indicator);
 
         var hotkeyRow = Row();
-        hotkeyOn = new CheckBox { AutoSize = true, Text = "Hotkey to turn Extra Dim on and off:", Checked = s.HotkeyEnabled, Anchor = AnchorStyles.Left };
+        hotkeyOn = new CheckBox { AutoSize = true, Text = "Hotkey to toggle 10% brightness:", Checked = s.HotkeyEnabled, Anchor = AnchorStyles.Left };
         hotkeyText = s.Hotkey;
         hotkey = new TextBox { ReadOnly = true, Text = s.Hotkey, Width = LogicalToDeviceUnits(140), BackColor = SystemColors.Window, Anchor = AnchorStyles.Left };
         hotkey.KeyDown += delegate(object sender, KeyEventArgs e)
@@ -112,15 +121,31 @@ internal sealed class SettingsDialog : Form
         hotkeyRow.Controls.Add(hotkeyOn);
         hotkeyRow.Controls.Add(hotkey);
         page.Controls.Add(hotkeyRow);
-        page.Controls.Add(Note("Click the box and press a combination with Ctrl or Alt. Extra Dim uses the variant you chose last."));
+        page.Controls.Add(Note("Click the box and press a combination with Ctrl or Alt. Uses the current keyboard theme. Lenovo presets have no 10% step."));
 
         var scheduleRow = Row();
         scheduleOn = new CheckBox { AutoSize = true, Text = "Every day, switch to", Checked = s.ScheduleEnabled, Anchor = AnchorStyles.Left };
         scheduleMode = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = LogicalToDeviceUnits(200), Anchor = AnchorStyles.Left };
-        scheduleMode.Items.AddRange(ExtraDim.Names);
-        scheduleMode.SelectedIndex = s.ScheduleVariant;
+        scheduleMode.Items.AddRange(AppSettings.ColorThemes);
+        scheduleMode.SelectedIndex = s.ScheduleTheme;
+        scheduleBrightness = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = LogicalToDeviceUnits(76), AccessibleName = "Scheduled brightness" };
+        Action<int> fillLevels = delegate(int percent)
+        {
+            scheduleBrightness.Items.Clear();
+            int min = scheduleMode.SelectedIndex == 0 ? 20 : 10;
+            for (int level = min; level <= 100; level += 10)
+                scheduleBrightness.Items.Add(level + "%");
+            scheduleBrightness.SelectedIndex = (Math.Max(min, percent) - min) / 10;
+        };
+        fillLevels(s.SchedulePercent);
+        scheduleMode.SelectedIndexChanged += delegate {
+            int percent;
+            if (!int.TryParse(scheduleBrightness.Text.TrimEnd('%'), out percent)) percent = 10;
+            fillLevels(percent);
+        };
         scheduleRow.Controls.Add(scheduleOn);
         scheduleRow.Controls.Add(scheduleMode);
+        scheduleRow.Controls.Add(scheduleBrightness);
         page.Controls.Add(scheduleRow);
         var timesRow = Row();
         timesRow.Padding = new Padding(LogicalToDeviceUnits(18), 0, 0, 0);
@@ -131,7 +156,7 @@ internal sealed class SettingsDialog : Form
         timesRow.Controls.Add(new Label { AutoSize = true, Text = "until", Anchor = AnchorStyles.Left });
         timesRow.Controls.Add(to);
         page.Controls.Add(timesRow);
-        page.Controls.Add(Note("At the end time your previous level comes back, unless you changed it yourself in between."));
+        page.Controls.Add(Note("At the end time your previous theme and brightness return unless you changed the lighting yourself."));
 
         var idleRow = Row();
         idleOn = new CheckBox { AutoSize = true, Text = "Turn the backlight off after", Checked = s.IdleEnabled, Anchor = AnchorStyles.Left };
@@ -171,7 +196,9 @@ internal sealed class SettingsDialog : Form
             ScheduleEnabled = scheduleOn.Checked,
             ScheduleStart = from.Value,
             ScheduleEnd = to.Value,
-            ScheduleVariant = Math.Max(0, scheduleMode.SelectedIndex),
+            BackgroundBrightness = backgroundBrightness.SelectedIndex,
+            ScheduleTheme = scheduleMode.SelectedIndex,
+            SchedulePercent = int.Parse(scheduleBrightness.Text.TrimEnd('%')),
             IdleEnabled = idleOn.Checked,
             IdleMinutes = (int)idleMinutes.Value,
         };

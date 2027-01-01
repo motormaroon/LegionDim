@@ -34,6 +34,8 @@ internal static class Screenshots
             Menu(0, Color.FromArgb(32, 32, 32), Path.Combine(folder, "colors-dark.png"), true);
             Menu(1, Color.FromArgb(243, 243, 243), Path.Combine(folder, "colors-light.png"), true);
             SettingsWindow(Path.Combine(folder, "settings.png"));
+            Flyout(0, Path.Combine(folder, "flyout-dark.png"));
+            Flyout(1, Path.Combine(folder, "flyout-light.png"));
             Console.WriteLine("Wrote tray menu and Settings screenshots to " + folder);
             return 0;
         }
@@ -101,6 +103,23 @@ internal static class Screenshots
         var bitmap = new Bitmap(drop.Width, drop.Height);
         drop.DrawToBitmap(bitmap, new Rectangle(Point.Empty, drop.Size));
         return bitmap;
+    }
+
+    private static void Flyout(int theme, string path)
+    {
+        using (var form = new BrightnessFlyout(MenuTheme.Resolve(theme), delegate { }, delegate { }))
+        {
+            form.ShowState(6, false, true);
+            form.StartPosition = FormStartPosition.Manual;
+            form.Location = new Point(-10000, -10000);
+            form.Show();
+            Application.DoEvents();
+            using (var bitmap = new Bitmap(form.Width, form.Height))
+            {
+                form.DrawToBitmap(bitmap, new Rectangle(Point.Empty, form.Size));
+                bitmap.Save(path, ImageFormat.Png);
+            }
+        }
     }
 
     // The Settings window in Light with default options and the System theme. It is shown off-screen,

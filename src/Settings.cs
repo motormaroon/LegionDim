@@ -147,7 +147,16 @@ internal sealed class AppSettings
     internal bool ScheduleEnabled;
     internal TimeSpan ScheduleStart = new TimeSpan(21, 0, 0);
     internal TimeSpan ScheduleEnd = new TimeSpan(7, 0, 0);
-    internal int ScheduleVariant;
+    internal int BackgroundBrightness;
+    internal int ScheduleTheme = 1;
+    internal int SchedulePercent = 10;
+
+    internal static readonly string[] BackgroundNames = { "Standard", "Dimmer", "Dimmest" };
+    internal static readonly string[] ColorThemes = { "Lenovo presets", "White", "Pink & White", "Orange & Blue" };
+    internal static int ThemeIndex(int legacy) { return legacy == 5 ? 3 : Math.Min(legacy, 2); }
+    internal int VariantFor(int theme) { return theme == 3 ? 4 : theme == 2 ? 1 + BackgroundBrightness : theme - 1; }
+    internal static int LegacyTheme(int theme) { return theme == 3 ? 5 : theme; }
+
     internal bool IdleEnabled;
     internal int IdleMinutes = 5;
 
@@ -162,7 +171,18 @@ internal sealed class AppSettings
         s.ScheduleEnabled = Preferences.GetBool("ScheduleEnabled", s.ScheduleEnabled);
         s.ScheduleStart = Preferences.GetTime("ScheduleStart", s.ScheduleStart);
         s.ScheduleEnd = Preferences.GetTime("ScheduleEnd", s.ScheduleEnd);
-        s.ScheduleVariant = Math.Max(0, Array.IndexOf(ExtraDim.Keys, Preferences.Get("ScheduleMode") ?? ""));
+        int oldTheme = Preferences.GetInt("KeyboardColorTheme", 5, 0, 5);
+        int previous = Array.IndexOf(ExtraDim.Keys, Preferences.Get("LastMode") ?? "");
+        int lastDim = Array.IndexOf(ExtraDim.Keys, Preferences.Get("LastExtraDim") ?? "");
+        int schedule = Array.IndexOf(ExtraDim.Keys, Preferences.Get("ScheduleMode") ?? "");
+        int spill = oldTheme == 3 || oldTheme == 4 ? oldTheme - 2 :
+            previous == 2 || previous == 3 ? previous - 1 :
+            lastDim == 2 || lastDim == 3 ? lastDim - 1 :
+            schedule == 2 || schedule == 3 ? schedule - 1 : 0;
+        s.BackgroundBrightness = Preferences.GetInt("BackgroundBrightness", spill, 0, 2);
+        s.ScheduleTheme = Preferences.GetInt("ScheduleColorTheme", ThemeIndex(Math.Max(1, schedule + 1)), 0, 3);
+        s.SchedulePercent = Preferences.GetInt("SchedulePercent", 10, 10, 100) / 10 * 10;
+        if (s.ScheduleTheme == 0 && s.SchedulePercent == 10) s.SchedulePercent = 20;
         s.IdleEnabled = Preferences.GetBool("IdleEnabled", s.IdleEnabled);
         s.IdleMinutes = Preferences.GetInt("IdleMinutes", s.IdleMinutes, 1, 240);
         return s;
@@ -178,7 +198,9 @@ internal sealed class AppSettings
         Preferences.Set("ScheduleEnabled", ScheduleEnabled ? "1" : "0");
         Preferences.Set("ScheduleStart", Preferences.FormatTime(ScheduleStart));
         Preferences.Set("ScheduleEnd", Preferences.FormatTime(ScheduleEnd));
-        Preferences.Set("ScheduleMode", ExtraDim.Keys[ScheduleVariant]);
+        Preferences.Set("BackgroundBrightness", BackgroundBrightness.ToString());
+        Preferences.Set("ScheduleColorTheme", ScheduleTheme.ToString());
+        Preferences.Set("SchedulePercent", SchedulePercent.ToString());
         Preferences.Set("IdleEnabled", IdleEnabled ? "1" : "0");
         Preferences.Set("IdleMinutes", IdleMinutes.ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
@@ -194,7 +216,7 @@ internal sealed class AppSettings
 // The four Extra Dim variants, numbered 0-3 in menu order.
 internal static class ExtraDim
 {
-    internal static readonly string[] Names = { "Extra Dim (White)", "Extra Dim (Color)", "Extra Dim (Color, Low Spill)", "Extra Dim (Color, Lower Spill)", "Extra Dim (Orange & Blue)" };
+    internal static readonly string[] Names = { "Extra Dim (White)", "Extra Dim (Pink & White)", "Extra Dim (Pink & White, Dimmer)", "Extra Dim (Pink & White, Dimmest)", "Extra Dim (Orange & Blue)" };
     internal static readonly string[] Keys = { "White", "Color", "LowSpill", "LowerSpill", "OrangeBlue" };
     internal static bool Colored(int variant) { return variant > 0; }
     internal static int Spill(int variant) { return variant <= 1 ? 0 : variant - 1; }

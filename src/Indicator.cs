@@ -139,7 +139,7 @@ internal sealed class BrightnessFlyout : Form
     }
 
     // Shows the keyboard's state without sending it back to the keyboard.
-    internal void ShowState(int level, bool extraDimOn, string extraDimName, bool allowTenPercent)
+    internal void ShowState(int level, bool extraDimOn, bool allowTenPercent)
     {
         updating = true;
         try
@@ -150,7 +150,8 @@ internal sealed class BrightnessFlyout : Form
             value.Text = level == 10 ? "10%" : level == 0 ? "Off" : ((level + 1) * 10) + "%";
         }
         finally { updating = false; }
-        extraDim.Text = extraDimOn ? "Turn Extra Dim off" : "Turn " + extraDimName + " on";
+        extraDim.Visible = allowTenPercent;
+        extraDim.Text = extraDimOn ? "Restore previous brightness" : "Switch to 10%";
     }
 
     // Above the taskbar, centred on the mouse, kept on screen.
