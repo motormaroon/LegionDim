@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1
+
+- A brighter keyboard icon with colorful rays makes LegionDim easier to spot on light and dark taskbars. The smallest tray icons use three larger keys to keep the colors distinct.
+
 ## 1.2.0
 
 - **Settings and About follow the theme:** both windows now use the menu's Dark, Light or System choice, title bar included, and switch at once when it changes. The schedule's times are now hour and minute boxes, because Windows' time picker cannot be drawn dark.

@@ -1,98 +1,53 @@
 """Build LegionDim's original icon; requires Pillow only when regenerating assets."""
 from io import BytesIO
 from pathlib import Path
-import math
 import struct
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent
 SIZES = (16, 20, 24, 32, 40, 48, 64, 128, 256)
 
 
-def render_small(size):
-    """Tray-size artwork: lighter tile, larger keyboard and keys, sun without rays."""
-    edge = size * 4
-    scale = edge / 64
-
-    def box(coords):
-        return tuple(round(v * scale) for v in coords)
-
-    image = Image.new("RGBA", (edge, edge))
-    mask = Image.new("L", (edge, edge))
-    ImageDraw.Draw(mask).rectangle(box((1, 1, 63, 63)), fill=255)
-    backdrop = Image.new("RGBA", (edge, edge))
-    pixels = backdrop.load()
-    for y in range(edge):
-        for x in range(edge):
-            t = (x + y) / (2 * edge)
-            pixels[x, y] = (round(96 - 34 * t), round(80 - 30 * t), round(200 - 56 * t), 255)
-    image.paste(backdrop, (0, 0), mask)
-    draw = ImageDraw.Draw(image)
-    draw.rectangle(box((1.5, 1.5, 62.5, 62.5)), outline="#C9BFFF", width=max(1, round(1.2 * scale)))
-
-    amber = "#FFD36E"
-    sun = box((24, 5, 40, 21))
-    draw.ellipse(sun, fill="#7A4F86", outline=amber, width=max(1, round(2.4 * scale)))
-    draw.pieslice(sun, 90, 270, fill=amber)
-
-    draw.rounded_rectangle(box((5, 26, 59, 58)), radius=round(6 * scale), fill="#17495A", outline="#9CFFEA", width=max(1, round(3.2 * scale)))
-    for x, color in zip((11, 25.5, 40), ("#6FDBFF", "#D2B0FF", "#FF9CC6")):
-        draw.rounded_rectangle(box((x, 32, x + 13, 42)), radius=round(2 * scale), fill=color)
-    draw.rounded_rectangle(box((17, 46.5, 47, 52)), radius=round(2 * scale), fill="#FFE08A")
-    return image.resize((size, size), Image.Resampling.LANCZOS)
-
-
 def render(size):
-    # Tray icons use 16-32 px depending on display scaling; detail is lost there.
-    if size <= 32:
-        return render_small(size)
-    scale = size * 4 / 64
-    edge = size * 4
-
-    def box(coords):
-        return tuple(round(v * scale) for v in coords)
-
+    """A luminous keyboard with five broad beams above the keys."""
+    small = size <= 32
+    scale = size * 8 / 64
+    edge = size * 8
     image = Image.new("RGBA", (edge, edge))
-    mask = Image.new("L", (edge, edge))
-    ImageDraw.Draw(mask).rectangle(box((2, 2, 62, 62)), fill=255)
-    backdrop = Image.new("RGBA", (edge, edge))
-    pixels = backdrop.load()
-    for y in range(edge):
-        for x in range(edge):
-            t = (x + y) / (2 * edge)
-            pixels[x, y] = (round(41 - 27 * t), round(35 - 12 * t), round(83 - 40 * t), 255)
-    image.paste(backdrop, (0, 0), mask)
-    draw = ImageDraw.Draw(image)
-    draw.rectangle(box((2.5, 2.5, 61.5, 61.5)), outline="#8474CD", width=max(1, round(.8 * scale)))
-
-    # A restrained turquoise underglow, visible at Explorer sizes.
-    glow = Image.new("RGBA", (edge, edge))
-    ImageDraw.Draw(glow).rounded_rectangle(box((12, 31, 52, 51)), radius=round(5 * scale), outline=(45, 225, 207, 65), width=round(3 * scale))
-    image = Image.alpha_composite(image, glow.filter(ImageFilter.GaussianBlur(3 * scale)))
     draw = ImageDraw.Draw(image)
 
-    # Half-lit sun: brightness control, with a dark right half for dimming.
-    amber = "#FFC75C"
-    sun = box((26.5, 12.5, 37.5, 23.5))
-    draw.ellipse(sun, fill="#855777", outline=amber, width=max(1, round(1.8 * scale)))
-    draw.pieslice(sun, 90, 270, fill=amber)
-    for degrees in (200, 240, 270, 300, 340):
-        angle = math.radians(degrees)
-        points = [(32 + math.cos(angle) * r, 18 + math.sin(angle) * r) for r in (9.3, 11.5)]
-        points = [tuple(round(v * scale) for v in point) for point in points]
-        width = max(1, round(1.8 * scale))
-        draw.line(points, fill=amber, width=width)
-        for px, py in points:
-            radius = width / 2
-            draw.ellipse((px - radius, py - radius, px + radius, py + radius), fill=amber)
+    def rect(coords, radius, color):
+        x, y, right, bottom = (round(v * scale) for v in coords)
+        draw.rounded_rectangle((x, y, right - 1, bottom - 1),
+                               round(radius * scale), fill=color)
 
-    cyan = "#82F2DD"
-    draw.rounded_rectangle(box((10, 29, 54, 52)), radius=round(5 * scale), fill="#102F3B", outline=cyan, width=max(1, round(2.3 * scale)))
-    for x, color in zip((16, 25, 34, 43), ("#5ECFFF", "#82F2DD", "#C29AFF", "#FF8EBB")):
-        draw.rounded_rectangle(box((x, 35, x + 5, 40)), radius=round(1.2 * scale), fill=color)
-    for x, end, color in ((16, 20, "#5ECFFF"), (24, 40, "#FFD478"), (44, 48, "#FF8EBB")):
-        draw.rounded_rectangle(box((x, 44, end, 47)), radius=round(1.1 * scale), fill=color)
+    ink = "#101038"
+    colors = ("#00DCFF", "#22FFB8", "#FFF746", "#FF618C", "#FF34DC")
+    beams = [(5, 16, 12, 20), (16, 7, 20, 15), (32, 4, 32, 14),
+             (48, 7, 44, 15), (59, 16, 52, 20)]
+    for (x, y, u, v), color in zip(beams, colors):
+        for radius, fill in ((4, ink), (3 if small else 2.8, color)):
+            draw.line(tuple(round(n * scale) for n in (x, y, u, v)),
+                      fill=fill, width=round(2 * radius * scale))
+            for a, b in ((x, y), (u, v)):
+                rect((a-radius, b-radius, a+radius, b+radius), radius, fill)
+
+    rect((0, 24, 64, 64), 10, ink)
+    rect((1, 25, 63, 62), 9, "#6462FF")
+    rect((1, 24, 63, 60), 9, "#F4FCFF")
+    rect((4, 27, 60, 57), 6, ink)
+    if small:
+        for x, color in zip((8, 25, 42), colors[::2]):
+            rect((x, 32, x+14, 43), 2, color)
+        rect((16, 47, 48, 53), 3, "#FFFFFF")
+    else:
+        for i, color in enumerate(colors):
+            x = 8 + 10 * i
+            rect((x, 31, x+8, 40), 2, color)
+        rect((8, 44, 16, 52), 2, "#459AFF")
+        rect((18, 44, 46, 52), 2, "#FFFFFF")
+        rect((48, 44, 56, 52), 2, "#B97AFF")
     return image.resize((size, size), Image.Resampling.LANCZOS)
 
 
@@ -121,6 +76,11 @@ def main():
             image = images[size]
             sheet.paste(image, (24 + i * 68, row * 72 + (72 - size) // 2), image)
     sheet.save(ROOT / "icon-sizes.png")
+    for theme, background in (("light", "#F5F7FA"), ("dark", "#182028")):
+        strip = Image.new("RGB", (432, 160), background)
+        for x, size in zip((16, 168, 256, 312, 360, 400), (128, 64, 32, 24, 20, 16)):
+            strip.paste(images[size], (x, (160-size)//2), images[size])
+        strip.save(ROOT / "docs" / f"icon-{theme}.png")
     print("Created LegionDim.ico with sizes: " + ", ".join(map(str, SIZES)))
 
 

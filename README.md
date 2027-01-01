@@ -1,4 +1,4 @@
-# LegionDim
+# <img src="LegionDim-preview.png" width="48" height="48" alt=""> LegionDim
 
 [![Build](https://github.com/motormaroon/LegionDim/actions/workflows/build.yml/badge.svg)](https://github.com/motormaroon/LegionDim/actions/workflows/build.yml)
 
@@ -11,7 +11,7 @@ A small Windows tray app for the Spectrum keyboard backlight on the Lenovo Legio
 | ![Brightness flyout with a slider and an Extra Dim button, Dark theme](docs/flyout-dark.png) | ![Brightness flyout, Light theme](docs/flyout-light.png) |
 | ![On-screen indicator showing 70%, Dark theme](docs/indicator-dark.png) | ![On-screen indicator, Light theme](docs/indicator-light.png) |
 
-From top to bottom: the icon at 128, 64, 32, 24 and 16 px (Windows uses 16–32 px in the tray, depending on display scaling), the tray menu, the flyout that a left-click opens, and the on-screen indicator. The menu follows Windows' light or dark mode unless you pick one under **Theme** in Settings.
+The first row shows the icon at 128, 64, 32, 24, 20 and 16 px. Windows uses 16–32 px in the tray, depending on display scaling. The remaining rows show the tray menu, the flyout that a left-click opens, and the on-screen indicator. The menu follows Windows' light or dark mode unless you pick one under **Theme** in Settings.
 
 ## Features
 
